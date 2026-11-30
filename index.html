@@ -31,11 +31,11 @@
   #face{width:53px;height:66px;image-rendering:pixelated;background:#000;border:3px solid #000}
   #msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;text-align:center;background:rgba(0,0,0,.78);padding:20px}
   #msg[hidden]{display:none}
-  #msg h1{margin:0 0 .6em;font-size:clamp(16px,4.4vw,34px);font-weight:400;letter-spacing:.04em;color:#fff;text-shadow:3px 3px 0 var(--red)}
+  #msg h1{margin:0 0 .5em;font-size:clamp(14px,min(4vw,5.5vh),34px);font-weight:400;letter-spacing:.04em;color:#fff;text-shadow:3px 3px 0 var(--red)}
   #msg h1 span{color:var(--red);text-shadow:3px 3px 0 #000}
-  #msg .logo{width:min(560px,82vw);max-height:22vh;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 18px}
+  #msg .logo{width:min(460px,70vw);max-height:15vh;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 18px}
   #msg p{margin:.5em 0;font-size:clamp(8px,1.6vw,11px);text-transform:uppercase;max-width:44em;line-height:2}
-  #msg button{margin-top:1.6em;font:inherit;font-size:12px;text-transform:uppercase;padding:14px 22px;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red);cursor:pointer}
+  #msg button{margin-top:1.1em;font:inherit;font-size:12px;text-transform:uppercase;padding:14px 22px;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red);cursor:pointer}
   #msg button:hover{background:var(--red);color:#fff;box-shadow:4px 4px 0 #fff}
   #msg button:active{transform:translate(4px,4px);box-shadow:none}
   #flash{position:absolute;left:0;right:0;top:14%;text-align:center;font-size:clamp(18px,6vw,48px);color:#fff;text-shadow:4px 4px 0 var(--red),-2px -2px 0 #000;pointer-events:none;opacity:0}
@@ -57,6 +57,12 @@
   #msg.end .jesus{width:128px;image-rendering:pixelated;margin:0 auto 28px;animation:fl 2.4s ease-in-out infinite}
   @keyframes fl{50%{transform:translateY(-10px)}}
   #msg.end .prayer{font-size:clamp(9px,2vw,14px);line-height:2.2;max-width:34em;text-transform:none}
+  #msg p.how{white-space:nowrap;max-width:none;font-size:clamp(6px,min(1.05vw,1.6vh),10px);line-height:2.1;margin:.3em 0}
+  #msg .tbtns{display:flex;flex-wrap:wrap;justify-content:center;column-gap:16px}
+  #msg button{font-size:clamp(9px,1.9vh,12px);padding:clamp(8px,1.8vh,14px) 22px;margin-top:clamp(8px,1.6vh,1.1em)}
+  @media (max-width:560px){#msg .tbtns{flex-direction:column;align-items:center}#msg .tbtns button{min-width:min(300px,80vw)}}
+  body.menus #hud{display:none}
+  @media (max-width:560px){#msg p.how{white-space:normal;font-size:8px;max-width:34em}}
   #msg .credit{width:min(260px,60vw);image-rendering:pixelated;margin:0 auto 20px;display:block}
   #msg .small{font-size:clamp(8px,1.6vw,11px);color:#ddd}
   #msg input{font:inherit;font-size:16px;padding:12px;width:min(320px,80vw);border:4px solid #000;box-shadow:4px 4px 0 var(--red);text-align:center;margin-top:10px}
@@ -95,8 +101,8 @@
     <div id="ask" hidden><img src="boss-battle.png" alt="Boss Battle"><p>PROCEED?</p><div class="row"><button id="askYes">YES</button><button id="askNo">NO</button></div></div>
     <div id="msg">
       <img class="logo" src="logo-pixel.png" alt="Suplay"><h1>BACK <span>HALLS</span></h1>
-      <p>Find every hidden Morgan headgear in the back halls.<br>Some walls are not what they seem. Push on them.<br>Take wrestlers down from behind. Mash grab to pin.</p>
-      <p id="keys">Move: arrows / WASD &nbsp;·&nbsp; Grab / pin: space &nbsp;·&nbsp; Open / push: E</p>
+      <p class="how">Find every hidden Morgan headgear in the back halls.<br>Some walls are not what they seem. Push on them.<br>Take wrestlers down from behind. Mash grab to pin.</p>
+      <p id="keys" class="how">Move: arrows / WASD &nbsp;·&nbsp; Grab / pin: space &nbsp;·&nbsp; Open / push: E</p>
       <button id="start">Press start</button>
     </div>
   </div>
@@ -974,8 +980,8 @@ function pickScreen(){
     if(im){c.imageSmoothingEnabled=false;var fw=im.naturalWidth/8;c.drawImage(im,0,0,fw,64,(30-fw)/2,0,fw,64)}
     b.onclick=function(){gender=g;hud();SFX.play('Select');nameScreen()}});
 }
-function begin(){msg.hidden=true;Music.title('go');setTimeout(function(){if(state==='play'&&!boss)Music.song('main','a')},2600);hpWarned=false;document.getElementById('pause').hidden=false;if(state!=='play'){if(state!=='title'){level=0;score=0;pins=0}loadLevel(level);pinning=null;document.getElementById('pin').hidden=true;state='play'}}
-function lose(){submitScore();SFX.play('Got pinned');Music.stop(1);setTimeout(function(){SFX.play('Game over')},2400);document.getElementById('pause').hidden=true;state='over';pinning=null;document.getElementById('pin').hidden=true;show('PINNED','The back halls got you. Shake it off.<br>Score '+score+' · Pins '+pins+' · Gear '+gear+'/'+GEAR_TOTAL,'Again')}
+function begin(){msg.hidden=true;menus(false);Music.title('go');setTimeout(function(){if(state==='play'&&!boss)Music.song('main','a')},2600);hpWarned=false;document.getElementById('pause').hidden=false;if(state!=='play'){if(state!=='title'){level=0;score=0;pins=0}loadLevel(level);pinning=null;document.getElementById('pin').hidden=true;state='play'}}
+function lose(){menus(true);submitScore();SFX.play('Got pinned');Music.stop(1);setTimeout(function(){SFX.play('Game over')},2400);document.getElementById('pause').hidden=true;state='over';pinning=null;document.getElementById('pin').hidden=true;show('PINNED','The back halls got you. Shake it off.<br>Score '+score+' · Pins '+pins+' · Gear '+gear+'/'+GEAR_TOTAL,'Again')}
 var DIFFS=[{spd:.75,dmg:.6,sprawl:.5,decay:.7},{spd:.9,dmg:.8,sprawl:.75,decay:.85},{spd:1,dmg:1,sprawl:1,decay:1},{spd:1.15,dmg:1.25,sprawl:1.2,decay:1.15},{spd:1.3,dmg:1.5,sprawl:1.4,decay:1.3}];
 var DNAMES={boy:['Can I Call My Mom?',"I'm Just Here for the Headgear",'Wrestling Against Myself','Blood Round','Hall of Honor'],girl:['Mom Said I Could','I Bring My Own Snacks','I Want to Make Boys Cry','Pinned in Pink','Queen of the Mat']};
 var diffIdx=0,D=DIFFS[0],hpWarned=false;
@@ -988,12 +994,16 @@ function api(params){var q=Object.keys(params).map(function(k){return encodeURIC
   return fetch(API+'?key='+APIKEY+'&'+q).then(function(r){return r.json()})}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 var TITLE_HTML=msg.innerHTML;
-function splash(){msg.className='';msg.innerHTML='<img class="credit" src="credit-tag.png" alt="Hello my name is Jona"><p>Game produced by Suplay.com</p><p>Designed and built by Jonathan Grey</p>';msg.hidden=false;
+function splash(){menus(true);msg.className='';msg.innerHTML='<img class="credit" src="credit-tag.png" alt="Hello my name is Jona"><p>Game produced by Suplay.com</p><p>Designed and built by Jonathan Grey</p>';msg.hidden=false;
   var go=function(){if(state!=='title')return;clearTimeout(tt);msg.onclick=null;titleScreen()},tt=setTimeout(go,2800);msg.onclick=go}
 addEventListener('pointerdown',function f(){Music.unlock();if(state==='title')Music.title('splash');removeEventListener('pointerdown',f)});
 addEventListener('keydown',function f(){Music.unlock();if(state==='title')Music.title('splash');removeEventListener('keydown',f)});
-function titleScreen(){msg.className='';msg.innerHTML=TITLE_HTML+'<div class="row"><button id="cont">Continue saved game</button></div><div class="lb" id="lb"></div>';msg.hidden=false;
-  document.getElementById('start').onclick=function(){SFX.play('Select');pickScreen()};document.getElementById('cont').onclick=continueScreen;loadBoard()}
+function menus(on){document.body.classList.toggle('menus',on);fit()}
+function titleScreen(){menus(true);msg.className='';msg.innerHTML=TITLE_HTML.replace('<button id="start">Press start</button>','<div class="tbtns"><button id="start">Press start</button><button id="cont">Continue saved game</button><button id="board">Top wrestlers</button></div>');msg.hidden=false;
+  document.getElementById('start').onclick=function(){SFX.play('Select');pickScreen()};document.getElementById('cont').onclick=continueScreen;
+  document.getElementById('board').onclick=function(){SFX.play('Select');boardScreen()}}
+function boardScreen(){msg.innerHTML='<h1>TOP <span>WRESTLERS</span></h1><div class="lb" id="lb"></div><div class="row"><button id="lbBack">Back</button></div>';
+  document.getElementById('lbBack').onclick=function(){SFX.play('Back');titleScreen()};loadBoard()}
 function loadBoard(){var el=document.getElementById('lb');if(!el)return;el.textContent='Loading top wrestlers...';
   api({action:'top'}).then(function(d){if(!d.ok||!d.rows.length){el.textContent=d.ok?'No scores yet. Be the first.':'';return}
     el.innerHTML='<p>TOP WRESTLERS</p>'+d.rows.map(function(r,i){return '<div><span>'+(i+1)+'. '+esc(r.name)+'</span><span>'+esc(r.score)+'</span></div>'}).join('')}).catch(function(){el.textContent=''})}
@@ -1012,7 +1022,7 @@ function emailForm(title,btn,cb){msg.className='';msg.innerHTML='<h1>'+title+'</
   return document.getElementById('emNo')}
 function continueScreen(){var back=emailForm('CONTINUE <span>GAME</span>','Load',function(v,m){api({action:'load',email:v}).then(function(d){
     if(!d.ok||!d.found){m.textContent='No save found for that email';return}var data;try{data=JSON.parse(d.data)}catch(e){m.textContent='That save could not be read';return}
-    msg.hidden=true;state='play';restore(data);Music.song(bossDone?'main':'main','a');document.getElementById('pause').hidden=false;say('Welcome back '+(playerName||''))}).catch(function(){m.textContent='Could not reach the save server'})});back.onclick=titleScreen}
+    msg.hidden=true;menus(false);state='play';restore(data);Music.song(bossDone?'main':'main','a');document.getElementById('pause').hidden=false;say('Welcome back '+(playerName||''))}).catch(function(){m.textContent='Could not reach the save server'})});back.onclick=titleScreen}
 function pauseMenu(){if(state!=='play')return;state='paused';msg.className='';msg.innerHTML='<h1>PAUSED</h1><div class="row"><button id="pRes">Resume</button><button id="pSave">Save game</button><button id="pQuit">Quit</button></div><div class="row"><button id="pMus">Music: '+(Music.on?'On':'Off')+'</button><button id="pSfx">Sound: '+(SFX.on?'On':'Off')+'</button></div>';msg.hidden=false;
   var mb=document.getElementById('pMus'),sb=document.getElementById('pSfx');mb.onclick=function(){mb.textContent='Music: '+(Music.toggle()?'On':'Off')};sb.onclick=function(){sb.textContent='Sound: '+(SFX.toggle()?'On':'Off')};
   document.getElementById('pRes').onclick=resume;document.getElementById('pSave').onclick=saveScreen;document.getElementById('pQuit').onclick=quitAsk}
@@ -1030,7 +1040,7 @@ addEventListener('message',function(e){if(e.data!=='backhalls:exit')return;
   else{try{parent.postMessage('backhalls:quit','*')}catch(x){}}});
 window.backHalls={pause:pauseMenu,save:function(){if(state==='play')pauseMenu();if(state==='paused')quitAsk()}};
 var PRAYER='As I hit the mat today<br>For strength and power from God I pray...<br>And when my arms and legs get weak,<br>I pray my heart will move my feet.';
-function win(){submitScore();Music.song('l6','l6h');document.getElementById('pause').hidden=true;state='over';level=0;msg.className='end';
+function win(){menus(true);submitScore();Music.song('l6','l6h');document.getElementById('pause').hidden=true;state='over';level=0;msg.className='end';
   msg.innerHTML='<img class="jesus" src="spr-jesus.png" alt=""><p class="prayer">'+PRAYER+'</p><p>Score '+score+' &middot; Pins '+pins+'</p><button id="start">Run it back</button>';
   msg.hidden=false;document.getElementById('start').onclick=function(){msg.className='';titleScreen()}}
 splash();
