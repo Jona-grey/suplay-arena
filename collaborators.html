@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suplay Collaborators</title>
+<style>
+  :root{--red:#FF1D25;--ink:#1B1A17;--muted:#67635C;--line:#E8E4DC;--soft:#FAF8F4}
+  *{box-sizing:border-box}
+  body{margin:0;background:#FFFFFF;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
+  .wrap{max-width:1400px;margin:0 auto;padding:28px 20px 60px}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;padding-bottom:14px;border-bottom:1.5px solid var(--ink)}
+  h1{margin:0;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  h1 span{color:var(--red)}
+  .sub{margin-top:6px;color:var(--muted);font-size:12px}
+  button,input,textarea{font:inherit}
+  .btn{background:#fff;color:var(--ink);border:1.5px solid var(--ink);padding:10px 14px;min-height:44px;cursor:pointer;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+  .btn:hover{background:var(--ink);color:#fff}
+  .btn.red{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.red:hover{background:#D9141B;border-color:#D9141B}
+  .btn.ghost{border-color:var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  .card{border:1.5px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;background:#fff}
+  .card:hover{border-color:var(--ink)}
+  .head{display:flex;align-items:center;gap:12px}
+  .pic{width:64px;height:64px;border-radius:50%;flex:none;background:var(--soft);border:1.5px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:var(--muted)}
+  .pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .name{font-weight:800;font-size:17px;letter-spacing:.04em}
+  .role{font-size:12px;color:var(--red);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+  .lbl{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+  .txt{font-size:14px;white-space:pre-wrap}
+  .empty{color:var(--muted);font-style:italic}
+  .contact a{color:var(--ink);word-break:break-all}
+  .contact a:hover{color:var(--red)}
+  .card .btn{align-self:flex-start;min-height:40px;padding:8px 12px;font-size:13px}
+  dialog{border:none;border-radius:12px;padding:0;width:min(560px,94vw);max-height:92vh}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  form{padding:22px;display:flex;flex-direction:column;gap:12px}
+  form h2{margin:0 0 4px;font-size:18px;letter-spacing:.1em;text-transform:uppercase}
+  label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  input,textarea{border:1.5px solid var(--line);border-radius:6px;padding:10px;font-size:15px;color:var(--ink);text-transform:none;letter-spacing:0}
+  input:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
+  textarea{min-height:80px;resize:vertical}
+  .photo{display:flex;align-items:center;gap:12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:6px}
+  .note{margin-top:22px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Collabor<span>a</span>tors</h1><div class="sub">Who's on the team, how to reach them, and what they own.</div></div>
+    <button type="button" class="btn red" id="add">+ Add person</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="note" id="note"></div>
+</div>
+
+<dialog id="dlg">
+  <form id="frm" method="dialog">
+    <h2 id="dlgTitle">Edit person</h2>
+    <div class="photo">
+      <div class="pic" id="fPic"></div>
+      <label style="flex:1">Profile photo<input type="file" id="fFile" accept="image/*"></label>
+    </div>
+    <label>Name<input name="name" required></label>
+    <label>Role<input name="role" placeholder="e.g. Video content"></label>
+    <label>Email<input name="email" type="email"></label>
+    <label>Phone<input name="phone" type="tel"></label>
+    <label>Responsibilities<textarea name="resp" placeholder="What they own and handle"></textarea></label>
+    <div class="row">
+      <button type="button" class="btn ghost" id="del">Remove</button>
+      <span style="display:flex;gap:8px">
+        <button type="button" class="btn ghost" id="cancel">Cancel</button>
+        <button type="submit" class="btn red">Save</button>
+      </span>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+  var SHEET_URL=''; // Google Sheet web-app link goes here later; until then, saves stay in this browser
+  var KEY='suplay-collaborators-v1';
+  var START=[
+    {name:'Jona',role:'',email:'',phone:'',resp:''},
+    {name:'Shayne',role:'',email:'',phone:'',resp:''},
+    {name:'Jess',role:'Customer service',email:'',phone:'',resp:''},
+    {name:'Tyler',role:'Video content',email:'',phone:'',resp:''},
+    {name:'Kagen',role:'Static content',email:'',phone:'',resp:''},
+    {name:'Pear Digital',role:'',email:'',phone:'',resp:''}
+  ];
+  var people;
+  try{people=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!Array.isArray(people))people=START.map(function(p,i){p.id='p'+i;return p});
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){alert('This browser is out of room for photos. Try a smaller image.')}}
+  function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function initials(n){return esc((n||'?').trim().split(/\s+/).map(function(w){return w[0]}).join('').slice(0,2).toUpperCase())}
+  function picHtml(p){return p.photo?'<img src="'+p.photo+'" alt="">':initials(p.name)}
+  function render(){
+    var g=document.getElementById('grid');
+    g.innerHTML=people.map(function(p){
+      var c=[];
+      if(p.email)c.push('<a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>');
+      if(p.phone)c.push('<a href="tel:'+esc(p.phone.replace(/[^\d+]/g,''))+'">'+esc(p.phone)+'</a>');
+      return '<div class="card">'+
+        '<div class="head"><div class="pic">'+picHtml(p)+'</div><div><div class="name">'+esc(p.name)+'</div>'+
+        '<div class="role">'+(p.role?esc(p.role):'<span class="empty" style="color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400">No role yet</span>')+'</div></div></div>'+
+        '<div><div class="lbl">Contact</div><div class="txt contact">'+(c.length?c.join('<br>'):'<span class="empty">Not added</span>')+'</div></div>'+
+        '<div><div class="lbl">Responsibilities</div><div class="txt">'+(p.resp?esc(p.resp):'<span class="empty">Not added</span>')+'</div></div>'+
+        '<button type="button" class="btn" data-id="'+p.id+'">Edit</button></div>';
+    }).join('');
+    document.getElementById('note').textContent=SHEET_URL?'Saved to the shared Google Sheet.':'Preview: changes stay in this browser until the Google Sheet is connected.';
+  }
+  var dlg=document.getElementById('dlg'),frm=document.getElementById('frm'),cur=null,curPhoto=null;
+  function openEdit(p){
+    cur=p;curPhoto=p?p.photo||null:null;
+    document.getElementById('dlgTitle').textContent=p?'Edit person':'Add person';
+    frm.name.value=p?p.name:'';frm.role.value=p?p.role:'';frm.email.value=p?p.email:'';frm.phone.value=p?p.phone:'';frm.resp.value=p?p.resp:'';
+    document.getElementById('fFile').value='';
+    document.getElementById('fPic').innerHTML=curPhoto?'<img src="'+curPhoto+'" alt="">':initials(p?p.name:'+');
+    document.getElementById('del').style.visibility=p?'visible':'hidden';
+    dlg.showModal();
+  }
+  document.getElementById('grid').addEventListener('click',function(e){
+    var b=e.target.closest('[data-id]');if(!b)return;
+    openEdit(people.filter(function(p){return p.id===b.dataset.id})[0]);
+  });
+  document.getElementById('add').onclick=function(){openEdit(null)};
+  document.getElementById('cancel').onclick=function(){dlg.close()};
+  document.getElementById('del').onclick=function(){
+    if(cur&&confirm('Remove '+cur.name+'?')){people=people.filter(function(p){return p!==cur});save();render();dlg.close()}
+  };
+  /* shrink uploaded photos to 320px so they load fast and fit in storage */
+  document.getElementById('fFile').onchange=function(){
+    var f=this.files[0];if(!f)return;
+    var img=new Image(),url=URL.createObjectURL(f);
+    img.onload=function(){
+      var S=320,c=document.createElement('canvas');c.width=S;c.height=S;
+      var s=Math.min(img.width,img.height),x=(img.width-s)/2,y=(img.height-s)/2;
+      c.getContext('2d').drawImage(img,x,y,s,s,0,0,S,S);
+      curPhoto=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);
+      document.getElementById('fPic').innerHTML='<img src="'+curPhoto+'" alt="">';
+    };
+    img.src=url;
+  };
+  frm.onsubmit=function(e){
+    e.preventDefault();
+    var d={name:frm.name.value.trim(),role:frm.role.value.trim(),email:frm.email.value.trim(),phone:frm.phone.value.trim(),resp:frm.resp.value.trim(),photo:curPhoto};
+    if(!d.name)return;
+    if(cur){Object.assign(cur,d)}else{d.id='p'+Date.now();people.push(d)}
+    save();render();dlg.close();
+    if(SHEET_URL)fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'collaborators',payload:people})}).catch(function(){});
+  };
+  render();
+})();
+</script>
+</body>
+</html>

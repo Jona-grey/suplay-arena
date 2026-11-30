@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suplay Plays</title>
+<style>
+  :root{--red:#FF1D25;--ink:#1B1A17;--muted:#67635C;--line:#E8E4DC;--bg:#FFFFFF;--soft:#FAF8F4}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+  .wrap{max-width:1400px;margin:0 auto;padding:28px 20px 60px}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+  h1{margin:0;font-size:28px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  h1 span{color:var(--red)}
+  .sub{margin-top:6px;color:var(--muted);font-size:12px}
+  button,select,input,textarea{font:inherit}
+  .btn{background:#fff;color:var(--ink);border:1.5px solid var(--ink);padding:10px 14px;min-height:44px;cursor:pointer;border-radius:6px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+  .btn:hover{background:var(--ink);color:#fff}
+  .btn.red{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.red:hover{background:#D9141B;border-color:#D9141B}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:16px}
+  .pill{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .pill:hover{border-color:var(--ink)}
+  .pill.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .pill.open.on{background:var(--red);border-color:var(--red)}
+  .filters select{border:1.5px solid var(--line);border-radius:99px;padding:8px 12px;min-height:40px;background:#fff}
+  .spacer{flex:1}
+  .count{font-size:12px;color:var(--muted)}
+  /* board */
+  .board{display:grid;grid-template-columns:repeat(5,minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+  .col{background:var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:300px}
+  .colhd{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 8px;border-bottom:1.5px solid var(--ink)}
+  .colhd b{font-size:12px}
+  .colhd span{font-size:12px;color:var(--muted)}
+  .card{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px;color:var(--ink)}
+  .card:hover{border-color:var(--ink)}
+  .card .ttl{font-weight:600;font-size:14px}
+  .card .foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .proj{font-size:10px;color:var(--muted)}
+  .people{display:flex;align-items:center}
+  .av{width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff}
+  .av.c{background:#4A4640;margin-left:-8px;width:24px;height:24px}
+  .openbadge{font-size:10px;font-weight:700;color:var(--red);border:1.5px solid var(--red);border-radius:99px;padding:2px 8px}
+  .date{font-size:11px;color:var(--muted)}
+  .empty{color:var(--muted);font-size:13px;padding:6px 4px}
+  /* drawer */
+  .scrim{position:fixed;inset:0;background:rgba(27,26,23,.35);display:none;z-index:10}
+  .scrim.on{display:block}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#fff;z-index:11;transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.12);visibility:hidden}
+  .drawer.on{transform:none;visibility:visible}
+  .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:20px 22px 14px;border-bottom:1.5px solid var(--ink)}
+  .dhead h2{margin:0;font-size:22px;font-weight:800}
+  .x{background:none;border:none;font-size:28px;line-height:1;cursor:pointer;min-width:44px;min-height:44px;color:var(--ink)}
+  .dbody{padding:18px 22px 30px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+  .steps{display:flex;flex-wrap:wrap;gap:6px}
+  .steps button{border:1.5px solid var(--line);background:#fff;border-radius:6px;padding:8px 10px;min-height:40px;cursor:pointer;font-size:12px}
+  .steps button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .approve{width:100%}
+  form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  form .full{grid-column:1/-1}
+  form input,form select,form textarea{border:1.5px solid var(--line);border-radius:6px;padding:10px;min-height:44px;color:var(--ink);background:#fff}
+  form input:focus,form select:focus,form textarea:focus{outline:2px solid var(--red);outline-offset:0;border-color:var(--red)}
+  .corner{display:flex;flex-wrap:wrap;gap:6px}
+  .corner button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;min-height:40px;cursor:pointer;font-size:13px}
+  .corner button.on{border-color:var(--red);background:#FFF0F0}
+  .hint{font-size:12px;color:var(--muted);margin:0}
+  .note{margin-top:14px;font-size:12px;color:var(--muted)}
+  @media (max-width:700px){.board{grid-template-columns:repeat(5,85vw)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Suplay <span>Plays</span></h1>
+      <div class="sub mono">Every project in the works · Lead owns it · Corner backs it up</div>
+    </div>
+    <button class="btn red mono" id="newBtn">+ New play</button>
+  </div>
+
+  <div class="filters" id="filters">
+    <div id="projPills" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    <span class="spacer"></span>
+    <select id="whoSel" aria-label="Filter by person"></select>
+    <button class="pill open" id="openOnly">Open only</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="board" id="board"></div>
+  <div class="note" id="note"></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="ptitle">
+  <div class="dhead">
+    <div><div class="mono sub" id="pproj"></div><h2 id="ptitle"></h2></div>
+    <button class="x" id="close" aria-label="Close">×</button>
+  </div>
+  <div class="dbody">
+    <div>
+      <p class="hint mono" style="margin-bottom:8px">Status</p>
+      <div class="steps" id="steps"></div>
+    </div>
+    <button class="btn red mono approve" id="approveBtn" type="button">Approve → Done</button>
+    <form id="form">
+      <label class="full">Play<input name="title" required></label>
+      <div class="full"><p class="hint" style="margin-bottom:6px">Tags (tap to add or remove, pick as many as you like)</p><div class="corner" id="tagBox"></div></div>
+      <label class="full">Lead<select name="lead" id="leadSel"></select></label>
+      <div class="full"><p class="hint" style="margin-bottom:6px">Corner (tap to add or remove)</p><div class="corner" id="corner"></div></div>
+      <label>Date (optional, puts it on the calendar)<input name="date" type="date"></label>
+      <label>Link to a doc or folder<input name="link" type="url" placeholder="https://…"></label>
+      <label class="full">Notes<textarea name="notes" rows="7"></textarea></label>
+      <button class="btn red mono full" type="submit">Save</button>
+      <button class="btn mono full" type="button" id="removeBtn">Remove play</button>
+    </form>
+  </div>
+</aside>
+
+<script>
+(function(){
+  var SHEET_URL=''; // Google Sheet web-app link goes here later; until then, saves stay in this browser
+  var STATUSES=['Concept','Up next','In progress','Review','Done'];
+  var BRANDS=['Suplay','Morgan','HIIK','Private Label'];
+  var TAGS=BRANDS.concat(['Product','Design Development','Content','Roster Athlete','Community & events','Partners','Social','Research','Dashboard','Archive']);
+  var RENAME={'Brand & graphics':'Design Development','Ideas for later':'Archive'};
+  var PEOPLE=[['Jona','JG'],['Shayne','SJ'],['Jess','JS'],['Tyler','TY'],['Kagen','KA'],['Pear Digital','PD']];
+  var ROLE={Jess:'customer service',Tyler:'video content',Kagen:'static content'};
+  function P(title,tags,status,lead,notes){return {title:title,tags:tags,status:status==='Idea'?'Concept':status,lead:lead||'',corner:[],notes:notes||'',link:'',date:''}}
+  var SEED=[
+    P('Girls singlets: add girly colorways and get samples',['Suplay','Product'],'Up next','','Shayne only ordered men\'s product in men\'s sizes; we need girls product in girls sizes. Take all the singlets we did, add a couple more girly colorways, and get samples in all of them.'),
+    P('Girls sun shirt or rash guard',['Suplay','Product'],'Up next','','Requested by parents. Research with the parents who asked: short sleeve, long sleeve, or long sleeve with thumb holes. Jona leans long sleeve with a hidden thumb hole (Lululemon may do this) plus a short sleeve option.'),
+    P('Weigh-in singlet',['Suplay','Product'],'Up next','','The lightest weight singlet, optimal for weighing in, not for wrestling in. Must be printed on both sides. White on the inside is too sheer.'),
+    P('Morgan ponytail accessories',['Morgan','Product'],'Up next',''),
+    P('Skull caps with ear openings and ponytail pull-through',['Morgan','Product'],'Up next',''),
+    P('Hard to Kill Tabi toe shoe',['HIIK','Product'],'Idea','','It would stand out in the industry.'),
+    P('Recreate the WrestleNaut graphic',['Suplay','Design Development'],'Up next','Jona','Shayne didn\'t like the first version; recreate it entirely.'),
+    P('Project 17.2 graphic and branding',['Suplay','Design Development'],'Up next','Jona','Luke 17:2. Its own thing under Suplay.'),
+    P('Last Dragon + Last Panda updated mock-ups',['Suplay','Design Development'],'Up next','Jona',''),
+    P('10 stickers',['Suplay','Design Development','Roster Athlete'],'Up next','','6 fun, popular ones people want (e.g. Shut Up and Wrestle, the wrestler\'s prayer); 4 internal that also work externally (e.g. roster athletes, promoting something specific).'),
+    P('Thank you postcard + refer-a-friend insert',['Morgan','Design Development'],'Up next','','In every Morgan shipment.'),
+    P('Parents training parents program',['Suplay','Content'],'Idea','','Build a strong voice and campaign from Jona\'s Oklahoma post ("Weight as Gift"). By Jonathan Grey, maybe Shayne. Needs to be worked out as a program.'),
+    P('Shayne\'s founder story (Jerry Maguire)',['Suplay','Content'],'Up next','','Out there fixing headgear, working with kids, cleaning up after stuff that wasn\'t his. A founder and CEO not afraid to get his hands dirty. Outline that story better.'),
+    P('Video testimonial brief for Morgan parents',['Morgan','Content'],'Up next','','A brief for parents who already have Morgans, with an example of how to shoot a video testimonial we love, for the site.'),
+    P('Shayne podcast',['Suplay','Content'],'Idea','','Don\'t overthink it. Shoot a handful of episodes. Find someone in the wrestling community who works with or has a podcast and give them freelance work. Cash flow positive only.'),
+    P('Videos: how to put a Morgan together and make it secure',['Morgan','Content'],'Up next',''),
+    P('Content needs and tasks doc (for content meetings)',['Suplay','Content'],'Up next','Jona',''),
+    P('Jona\'s overall thoughts on Tulsa Kickoff',['Suplay','Content'],'Up next','Jona','Still to capture.'),
+    P('Morgan plan, in phases',['Morgan'],'Idea','','Headgear-first mission: page CRO, 3D renders, packaging and unboxing, customization print options, doctor verification, a cleaning kit or method.'),
+    P('New visual instructions for putting a Morgan together',['Morgan','Design Development'],'Up next',''),
+    P('How many Morgans sold to parents online?',['Morgan'],'Up next','','Ask Shayne. Individually to parents, not to accounts, so we can say "trusted by over X parents". Figure out the right way to phrase it.'),
+    P('Club Six Seven: free event photos',['Suplay','Community & events','Roster Athlete'],'Idea','','Bring a photo and film crew to events, share the best photos free on the site; parents just give their email. Build community.'),
+    P('Santa Ana event: find the name and prepare',['Suplay','Community & events'],'Up next',''),
+    P('Rad Wrestling partnership',['Partners','Private Label'],'Up next','','Contact the guy from Tulsa Kickoff with his own brand. Find where we both win: carry his brand (drop ship only), put ad dollars behind it; he hooks us up with his factories. Jona wants Lyra\'s advice.'),
+    P('Jona\'s wrestling Instagram account',['Social'],'Idea','Jona','So wrestling stops taking over his original feed. Open question: how easy it is to link back to him.'),
+    P('Research: sports bras and undergarments for girl wrestlers',['Suplay','Research'],'Up next','','It doesn\'t seem to be catered to. Parents only said Nike.'),
+    P('Research: wrestlers who went into sports medicine',['Research'],'Up next',''),
+    P('High school list',['Research'],'Up next','','Detail to come.'),
+    P('Suplay dashboard, Round 1',['Dashboard'],'In progress','Jona','Center Mat, Check-In Table, Equipment Room.'),
+    P('Connect the calendar to the Google Sheet',['Dashboard'],'Up next','Jona',''),
+    P('Hard to Kill combat-sports line',['HIIK','Archive'],'Idea','','Tease Jan/Feb.'),
+    P('Road to Fargo / Fight for Fargo drop',['Suplay','Archive'],'Idea','','Fargo is in July.'),
+    P('Core blank tee line in 3-packs',['Product','Archive'],'Idea','','Custom cuts, sold as 3-packs, graphics added on top.'),
+    P('Rashguard sample',['Suplay','Archive'],'Idea','Shayne','Low priority.')
+  ];
+  SEED.forEach(function(p,i){p.id='p'+(i+1)});
+
+  var KEY='suplay-plays-v2';
+  function migrate(list){return list.map(function(p){if(!p.tags){p.tags=p.project?[RENAME[p.project]||p.project]:[];delete p.project}if(p.status==='Idea')p.status='Concept';return p})}
+  function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem('suplay-plays-v1');return r?migrate(JSON.parse(r)):JSON.parse(JSON.stringify(SEED))}catch(e){return JSON.parse(JSON.stringify(SEED))}}
+  var plays=load();
+  function save(action,p){
+    try{localStorage.setItem(KEY,JSON.stringify(plays))}catch(e){}
+    if(SHEET_URL)fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,payload:p})}).catch(function(){});
+  }
+  if(SHEET_URL)fetch(SHEET_URL+'?action=plays').then(function(r){return r.json()}).then(function(d){if(d.plays){plays=d.plays;render()}}).catch(function(){});
+
+  var fProj='All',fWho='All',openOnly=false,current=null,lastFocus=null;
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function btn(c,x,fn){var b=el('button',c,x);b.type='button';b.onclick=fn;return b}
+  function initials(n){var f=PEOPLE.find(function(p){return p[0]===n});return f?f[1]:n.slice(0,2).toUpperCase()}
+  function label(n){return ROLE[n]?n+' ('+ROLE[n]+')':n}
+
+  // filters
+  var pp=document.getElementById('projPills');
+  ['All'].concat(TAGS).forEach(function(n){var b=btn('pill'+(n==='All'?' on':''),n,function(){fProj=n;Array.prototype.forEach.call(pp.children,function(x){x.classList.toggle('on',x.textContent===n)});render()});pp.appendChild(b)});
+  var ws=document.getElementById('whoSel');
+  [['All','Everyone']].concat(PEOPLE.map(function(p){return [p[0],label(p[0])]})).forEach(function(o){var op=el('option','',o[1]);op.value=o[0];ws.appendChild(op)});
+  ws.onchange=function(){fWho=ws.value;render()};
+  var oo=document.getElementById('openOnly');oo.onclick=function(){openOnly=!openOnly;oo.classList.toggle('on',openOnly);render()};
+
+  function visible(p){
+    if(fProj!=='All'&&p.tags.indexOf(fProj)===-1)return false;
+    if(openOnly&&p.lead)return false;
+    if(fWho!=='All'&&p.lead!==fWho&&p.corner.indexOf(fWho)===-1)return false;
+    return true;
+  }
+  function render(){
+    var b=document.getElementById('board');b.innerHTML='';var shown=0,open=0;
+    STATUSES.forEach(function(st){
+      var col=el('section','col');col.setAttribute('aria-label',st);
+      var list=plays.filter(function(p){return p.status===st&&visible(p)});
+      var hd=el('div','colhd');hd.appendChild(el('b','mono',st));hd.appendChild(el('span','',String(list.length)));col.appendChild(hd);
+      if(!list.length)col.appendChild(el('div','empty','Nothing here'));
+      list.forEach(function(p){
+        shown++;if(!p.lead)open++;
+        var c=btn('card','',function(){openPlay(p)});
+        c.appendChild(el('div','proj mono',p.tags.join(' · ')||'No tags'));
+        c.appendChild(el('div','ttl',p.title));
+        var f=el('div','foot');
+        var ppl=el('div','people');
+        if(p.lead){var a=el('span','av',initials(p.lead));a.title='Lead: '+p.lead;ppl.appendChild(a)}else ppl.appendChild(el('span','openbadge mono','Open'));
+        p.corner.forEach(function(n){var a=el('span','av c',initials(n));a.title='Corner: '+n;ppl.appendChild(a)});
+        f.appendChild(ppl);
+        if(p.date){var d=p.date.split('-');f.appendChild(el('span','date mono',new Date(+d[0],d[1]-1,+d[2]).toLocaleDateString('en-US',{month:'short',day:'numeric'})))}
+        c.appendChild(f);col.appendChild(c);
+      });
+      b.appendChild(col);
+    });
+    document.getElementById('count').textContent=shown+' plays · '+open+' open';
+    document.getElementById('note').textContent=SHEET_URL?'Saved to the shared Google Sheet.':'Preview: changes stay in this browser until the Google Sheet is connected.';
+  }
+
+  // drawer
+  var drawer=document.getElementById('drawer'),scrim=document.getElementById('scrim'),form=document.getElementById('form');
+  var leadSel=document.getElementById('leadSel');
+  [['','Open (no lead yet)']].concat(PEOPLE.map(function(p){return [p[0],label(p[0])]})).forEach(function(o){var op=el('option','',o[1]);op.value=o[0];leadSel.appendChild(op)});
+  var draftCorner=[],draftTags=[],draftStatus='Up next';
+  function drawTags(){var c=document.getElementById('tagBox');c.innerHTML='';TAGS.forEach(function(n){var on=draftTags.indexOf(n)!==-1;var b=btn(on?'on':'',n,function(){if(on)draftTags=draftTags.filter(function(x){return x!==n});else draftTags.push(n);drawTags()});b.setAttribute('aria-pressed',on);c.appendChild(b)})}
+  function drawSteps(){var s=document.getElementById('steps');s.innerHTML='';STATUSES.forEach(function(st){var b=btn(st===draftStatus?'on':'',st,function(){draftStatus=st;drawSteps()});b.setAttribute('aria-pressed',st===draftStatus);s.appendChild(b)});document.getElementById('approveBtn').style.display=(current&&current.status==='Review')?'':'none'}
+  function drawCorner(){var c=document.getElementById('corner');c.innerHTML='';PEOPLE.forEach(function(p){var n=p[0];var on=draftCorner.indexOf(n)!==-1;var b=btn(on?'on':'',label(n),function(){if(on)draftCorner=draftCorner.filter(function(x){return x!==n});else draftCorner.push(n);drawCorner()});b.setAttribute('aria-pressed',on);c.appendChild(b)})}
+  function openPlay(p){
+    lastFocus=document.activeElement;current=p;
+    document.getElementById('pproj').textContent=p?(p.tags.join(' · ')||'No tags'):'New play';
+    document.getElementById('ptitle').textContent=p?p.title:'Add a play';
+    form.title.value=p?p.title:'';draftTags=p?p.tags.slice():(fProj!=='All'?[fProj]:[]);leadSel.value=p?p.lead:'';
+    form.date.value=p?p.date:'';form.link.value=p?p.link:'';form.notes.value=p?p.notes:'';
+    draftCorner=p?p.corner.slice():[];draftStatus=p?p.status:'Up next';
+    document.getElementById('removeBtn').style.display=p?'':'none';
+    drawSteps();drawCorner();drawTags();
+    drawer.classList.add('on');scrim.classList.add('on');drawer.setAttribute('aria-hidden','false');
+    if(!p)setTimeout(function(){form.title.focus()},260);
+  }
+  function close(){drawer.classList.remove('on');scrim.classList.remove('on');drawer.setAttribute('aria-hidden','true');current=null;if(lastFocus)lastFocus.focus()}
+  form.onsubmit=function(e){
+    e.preventDefault();
+    var data={title:form.title.value.trim(),tags:draftTags.slice(),lead:leadSel.value,corner:draftCorner.filter(function(n){return n!==leadSel.value}),date:form.date.value,link:form.link.value.trim(),notes:form.notes.value.trim(),status:draftStatus};
+    if(!data.title)return;
+    if(current){Object.assign(current,data);save('updatePlay',current)}
+    else{data.id='p'+Date.now().toString(36);plays.push(data);save('addPlay',data)}
+    render();close();
+  };
+  document.getElementById('approveBtn').onclick=function(){if(!current)return;current.status='Done';save('updatePlay',current);render();close()};
+  document.getElementById('removeBtn').onclick=function(){if(!current)return;var id=current.id;plays=plays.filter(function(p){return p.id!==id});save('deletePlay',{id:id});render();close()};
+  document.getElementById('newBtn').onclick=function(){openPlay(null)};
+  document.getElementById('close').onclick=close;scrim.onclick=close;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&drawer.classList.contains('on'))close()});
+  render();
+})();
+</script>
+</body>
+</html>
