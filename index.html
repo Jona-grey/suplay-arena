@@ -29,11 +29,11 @@
   #hpBar i{background:#7CFC00}
   #hpBar i.off{background:#5a0a0e}
   #face{width:53px;height:66px;image-rendering:pixelated;background:#000;border:3px solid #000}
-  #msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.78);padding:20px}
+  #msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;text-align:center;background:rgba(0,0,0,.78);padding:20px}
   #msg[hidden]{display:none}
   #msg h1{margin:0 0 .6em;font-size:clamp(16px,4.4vw,34px);font-weight:400;letter-spacing:.04em;color:#fff;text-shadow:3px 3px 0 var(--red)}
   #msg h1 span{color:var(--red);text-shadow:3px 3px 0 #000}
-  #msg .logo{width:min(560px,82vw);image-rendering:pixelated;display:block;margin:0 auto 18px}
+  #msg .logo{width:min(560px,82vw);max-height:22vh;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 18px}
   #msg p{margin:.5em 0;font-size:clamp(8px,1.6vw,11px);text-transform:uppercase;max-width:44em;line-height:2}
   #msg button{margin-top:1.6em;font:inherit;font-size:12px;text-transform:uppercase;padding:14px 22px;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red);cursor:pointer}
   #msg button:hover{background:var(--red);color:#fff;box-shadow:4px 4px 0 #fff}
