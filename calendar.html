@@ -176,7 +176,7 @@
 <script>
 (function(){
   // ---------- settings ----------
-  var SHEET_URL='';                      // Google Sheet web-app link goes here later; until then, saves stay in this browser
+  var SHEET_URL='sheet';
   var HOME='America/Los_Angeles';        // the standing meetings below are in Pacific
   var CONTENT_START='2026-12-02';        // first every-other-Wednesday Suplay content meeting
   var SERIES={
@@ -199,17 +199,22 @@
   var TYPES={todo:'To-do',meeting:'Meeting',event:'Event or shoot',drop:'Drop or email',deadline:'Deadline'};
 
   // ---------- storage ----------
+  // ---------- shared Google Sheet sync (whole board, last save wins) ----------
+  var SYNC_URL='https://script.google.com/macros/s/AKfycbwY13RdgnES5r9QLyrGDzKaA2G-iGcWfPHvKt59vq14Ck75VSOkjYMmBIEQtPvSy-vSsA/exec',SYNC_KEY='suplay-backhalls',syncT=null;
+  function syncGet(name){return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name='+name).then(function(r){return r.json()})}
+  function syncSet(name,data){clearTimeout(syncT);syncT=setTimeout(function(){
+    fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'board',name:name,data:JSON.stringify(data)})}).catch(function(){})},400)}
   var KEY='suplay-week-v2';
   function load(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):JSON.parse(JSON.stringify(SEED))}catch(e){return JSON.parse(JSON.stringify(SEED))}}
   var db=load(); db.series=db.series||{};
   function save(action,payload){
     try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
-    if(SHEET_URL)fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,payload:payload})}).catch(function(){});
+    syncSet('calendar',db);
   }
   function pull(){
-    if(!SHEET_URL)return;
-    fetch(SHEET_URL+'?action=list').then(function(r){return r.json()}).then(function(d){db.items=d.items||[];db.series=d.series||{};render()}).catch(function(){});
+    syncGet('calendar').then(function(d){if(!d.ok)return;if(d.data){var x=JSON.parse(d.data);db.items=x.items||[];db.series=x.series||{};try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}render()}else{syncSet('calendar',db)}}).catch(function(){});
   }
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
 
   // ---------- dates & time zones ----------
   var DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];

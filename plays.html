@@ -134,7 +134,7 @@
 
 <script>
 (function(){
-  var SHEET_URL=''; // Google Sheet web-app link goes here later; until then, saves stay in this browser
+  var SHEET_URL='sheet';
   var STATUSES=['Concept','Up next','In progress','Review','Done'];
   var BRANDS=['Suplay','Morgan','HIIK','Private Label'];
   var TAGS=BRANDS.concat(['Product','Design Development','Content','Roster Athlete','Community & events','Partners','Social','Research','Dashboard','Archive']);
@@ -180,15 +180,21 @@
   ];
   SEED.forEach(function(p,i){p.id='p'+(i+1)});
 
+  // ---------- shared Google Sheet sync (whole board, last save wins) ----------
+  var SYNC_URL='https://script.google.com/macros/s/AKfycbwY13RdgnES5r9QLyrGDzKaA2G-iGcWfPHvKt59vq14Ck75VSOkjYMmBIEQtPvSy-vSsA/exec',SYNC_KEY='suplay-backhalls',syncT=null;
+  function syncGet(name){return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name='+name).then(function(r){return r.json()})}
+  function syncSet(name,data){clearTimeout(syncT);syncT=setTimeout(function(){
+    fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'board',name:name,data:JSON.stringify(data)})}).catch(function(){})},400)}
   var KEY='suplay-plays-v2';
   function migrate(list){return list.map(function(p){if(!p.tags){p.tags=p.project?[RENAME[p.project]||p.project]:[];delete p.project}if(p.status==='Idea')p.status='Concept';return p})}
   function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem('suplay-plays-v1');return r?migrate(JSON.parse(r)):JSON.parse(JSON.stringify(SEED))}catch(e){return JSON.parse(JSON.stringify(SEED))}}
   var plays=load();
   function save(action,p){
     try{localStorage.setItem(KEY,JSON.stringify(plays))}catch(e){}
-    if(SHEET_URL)fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,payload:p})}).catch(function(){});
+    syncSet('plays',plays);
   }
-  if(SHEET_URL)fetch(SHEET_URL+'?action=plays').then(function(r){return r.json()}).then(function(d){if(d.plays){plays=d.plays;render()}}).catch(function(){});
+  function pull(){syncGet('plays').then(function(d){if(!d.ok)return;if(d.data){plays=migrate(JSON.parse(d.data));try{localStorage.setItem(KEY,JSON.stringify(plays))}catch(e){}render()}else{syncSet('plays',plays)}}).catch(function(){})}
+  pull();document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
 
   var fProj='All',fWho='All',openOnly=false,current=null,lastFocus=null;
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}

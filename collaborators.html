@@ -81,7 +81,12 @@
 
 <script>
 (function(){
-  var SHEET_URL=''; // Google Sheet web-app link goes here later; until then, saves stay in this browser
+  var SHEET_URL='sheet';
+  // ---------- shared Google Sheet sync (whole board, last save wins) ----------
+  var SYNC_URL='https://script.google.com/macros/s/AKfycbwY13RdgnES5r9QLyrGDzKaA2G-iGcWfPHvKt59vq14Ck75VSOkjYMmBIEQtPvSy-vSsA/exec',SYNC_KEY='suplay-backhalls',syncT=null;
+  function syncGet(name){return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name='+name).then(function(r){return r.json()})}
+  function syncSet(name,data){clearTimeout(syncT);syncT=setTimeout(function(){
+    fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'board',name:name,data:JSON.stringify(data)})}).catch(function(){})},400)}
   var KEY='suplay-collaborators-v1';
   var START=[
     {name:'Jona',role:'',email:'',phone:'',resp:''},
@@ -94,7 +99,9 @@
   var people;
   try{people=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!Array.isArray(people))people=START.map(function(p,i){p.id='p'+i;return p});
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){alert('This browser is out of room for photos. Try a smaller image.')}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){}syncSet('collaborators',people)}
+  function pull(){syncGet('collaborators').then(function(d){if(!d.ok)return;if(d.data){people=JSON.parse(d.data);try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){}render()}else{syncSet('collaborators',people)}}).catch(function(){})}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
   function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function initials(n){return esc((n||'?').trim().split(/\s+/).map(function(w){return w[0]}).join('').slice(0,2).toUpperCase())}
   function picHtml(p){return p.photo?'<img src="'+p.photo+'" alt="">':initials(p.name)}
@@ -151,9 +158,8 @@
     if(!d.name)return;
     if(cur){Object.assign(cur,d)}else{d.id='p'+Date.now();people.push(d)}
     save();render();dlg.close();
-    if(SHEET_URL)fetch(SHEET_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'collaborators',payload:people})}).catch(function(){});
   };
-  render();
+  render();pull();
 })();
 </script>
 </body>
