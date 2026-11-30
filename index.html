@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Suplay: Back Halls (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#FF1D25;--ink:#1B1A17}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:"Press Start 2P",monospace;overflow:hidden;-webkit-font-smoothing:none;font-smooth:never;touch-action:none;-webkit-user-select:none;user-select:none}
+  #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+  #view{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:#000}
+  canvas#c{width:100%;height:100%;object-fit:fill;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+  #hud{flex:none;display:grid;grid-template-columns:repeat(7,1fr);background:var(--red);border-top:4px solid #000;box-shadow:inset 0 4px 0 #ff6a70,inset 0 -4px 0 #b5121a;text-transform:uppercase}
+  #hud div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 2px;border-right:4px solid #000;min-height:64px}
+  #hud div:last-child{border-right:none}
+  #hud small{font-size:7px;letter-spacing:.06em;color:#000}
+  #hud b{font-size:clamp(10px,2.4vw,16px);line-height:1;font-weight:400;color:#fff;text-shadow:2px 2px 0 #000}
+  #staBar{width:80%;max-width:96px;height:12px;background:#000;display:flex;gap:2px;padding:2px}
+  #staBar i{flex:1;background:#fff}
+  #staBar i.off{background:#5a0a0e}
+  #face{width:48px;height:48px;image-rendering:pixelated;background:#000;border:3px solid #000}
+  #msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.78);padding:20px}
+  #msg[hidden]{display:none}
+  #msg h1{margin:0 0 .6em;font-size:clamp(16px,4.4vw,34px);font-weight:400;letter-spacing:.04em;color:#fff;text-shadow:3px 3px 0 var(--red)}
+  #msg h1 span{color:var(--red);text-shadow:3px 3px 0 #000}
+  #msg .logo{width:min(560px,82vw);image-rendering:pixelated;display:block;margin:0 auto 18px}
+  #msg p{margin:.5em 0;font-size:clamp(8px,1.6vw,11px);text-transform:uppercase;max-width:44em;line-height:2}
+  #msg button{margin-top:1.6em;font:inherit;font-size:12px;text-transform:uppercase;padding:14px 22px;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red);cursor:pointer}
+  #msg button:hover{background:var(--red);color:#fff;box-shadow:4px 4px 0 #fff}
+  #msg button:active{transform:translate(4px,4px);box-shadow:none}
+  #flash{position:absolute;left:0;right:0;top:14%;text-align:center;font-size:clamp(18px,6vw,48px);color:#fff;text-shadow:4px 4px 0 var(--red),-2px -2px 0 #000;pointer-events:none;opacity:0}
+  #pin{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:min(70%,360px);text-align:center;font-size:12px;color:#fff;text-shadow:2px 2px 0 #000;pointer-events:none}
+  #pin[hidden]{display:none}
+  #pinBar{height:18px;margin-top:8px;border:4px solid #000;background:#3a0a0d}
+  #pinFill{height:100%;width:0;background:#fff}
+  #hurt{position:absolute;inset:0;background:var(--red);opacity:0;pointer-events:none}
+  /* touch controls */
+  #touch{position:absolute;inset:0;pointer-events:none;display:none}
+  .touch #touch{display:block}
+  #stick{position:absolute;left:18px;bottom:18px;width:130px;height:130px;border:4px solid rgba(255,255,255,.55);pointer-events:auto}
+  #knob{position:absolute;left:37px;top:37px;width:48px;height:48px;background:rgba(255,255,255,.7);border:4px solid #000}
+  .tbtn{position:absolute;pointer-events:auto;width:84px;height:84px;border:4px solid #000;box-shadow:inset -4px -4px 0 #b5121a,inset 4px 4px 0 #ff6a70;background:#FF1D25;color:#fff;font:inherit;font-size:10px;text-shadow:2px 2px 0 #000}
+  #bGrab{right:18px;bottom:34px}
+  #bUse{right:112px;bottom:18px;width:64px;height:64px;font-size:8px;background:#1B1A17;box-shadow:inset -4px -4px 0 #000,inset 4px 4px 0 #555}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view">
+    <canvas id="c" width="320" height="200"></canvas>
+    <div id="hurt"></div>
+    <div id="pin" hidden>MASH GRAB TO PIN!<div id="pinBar"><div id="pinFill"></div></div></div>
+    <div id="flash"></div>
+    <div id="touch">
+      <div id="stick"><div id="knob"></div></div>
+      <button class="tbtn" id="bUse">Use</button>
+      <button class="tbtn" id="bGrab">Grab</button>
+    </div>
+    <div id="msg">
+      <img class="logo" src="logo-pixel.png" alt="Suplay"><h1>BACK <span>HALLS</span></h1>
+      <p>Find every hidden Morgan headgear in the back halls.<br>Some walls are not what they seem. Push on them.<br>Take wrestlers down from behind. Mash grab to pin.</p>
+      <p id="keys">Move: arrows / WASD &nbsp;·&nbsp; Grab / pin: space &nbsp;·&nbsp; Open / push: E</p>
+      <button id="start">Press start</button>
+    </div>
+  </div>
+  <div id="hud">
+    <div><small>Floor</small><b id="hFloor">1</b></div>
+    <div><small>Score</small><b id="hScore">0</b></div>
+    <div><small>Pins</small><b id="hPins">0</b></div>
+    <div><canvas id="face" width="32" height="32"></canvas></div>
+    <div><small>Stamina</small><span id="staBar"></span></div>
+    <div><small>Gear</small><b id="hGear">0/5</b></div>
+    <div><small>Key</small><b id="hKey">--</b></div>
+  </div>
+</div>
+
+<script>
+(function(){
+/* ============ ART files (64 x 64 pixels per frame). Empty = placeholder art. ============ */
+var ART = {
+  wrestler:"wrestler.png",             // strip of 6 frames: stand, walk, walk, grab, hit, down
+  walls:{10:"tex-poster-flag.png", 11:"tex-poster-striven.png", 12:"tex-sign-left.png", 13:"tex-sign-right.png"},
+  items:{jesus:"spr-jesus.png", gear:"spr-gear.png"}
+};
+/* ======================================================================================= */
+
+var W=320,H=200,TEX=64;
+var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var img,buf,K2=.625,zbuf;
+function fit(){var v=document.getElementById('view').getBoundingClientRect(),asp=v.height/Math.max(1,v.width);
+  H=Math.max(200,Math.min(560,Math.round(W*asp)))&~1;cv.width=W;cv.height=H;img=ctx.createImageData(W,H);buf=new Uint32Array(img.data.buffer);zbuf=new Float32Array(W)}
+
+/* ---------- textures ---------- */
+function makeTex(draw){var c=document.createElement('canvas');c.width=c.height=TEX;var g=c.getContext('2d');g.imageSmoothingEnabled=false;draw(g);return pix(c)}
+function pix(c){var d=c.getContext('2d').getImageData(0,0,TEX,TEX).data,out=new Uint32Array(TEX*TEX);
+  for(var i=0;i<TEX*TEX;i++)out[i]=d[i*4+3]<128?0:((255<<24)|(d[i*4+2]<<16)|(d[i*4+1]<<8)|d[i*4]);return out}
+var R='#FF1D25',Wt='#FFFFFF',K='#1B1A17',STONE='#C9B79C',MORT='#6B4F3A',SPK='#968068',GOLD='#E0B030',NAVY='#1D3557',STEEL='#3D5A80',SKY='#98C1D9';
+function stoneDraw(g){g.fillStyle=STONE;g.fillRect(0,0,64,64);g.fillStyle=MORT;for(var y=0;y<64;y+=16){g.fillRect(0,y,64,2);var o=(y/16)%2?0:16;for(var x=o;x<64;x+=32)g.fillRect(x,y,2,16)}
+  g.fillStyle=SPK;for(var i=0;i<40;i++)g.fillRect((i*37)%64,(i*23)%64,1,1)}
+var tex={
+  1:makeTex(stoneDraw),
+  2:makeTex(function(g){stoneDraw(g);g.fillStyle=R;g.fillRect(14,0,36,52);g.beginPath();g.moveTo(14,52);g.lineTo(32,60);g.lineTo(50,52);g.fill();
+    g.fillStyle=GOLD;g.fillRect(14,0,36,3);g.beginPath();g.arc(32,24,10,0,7);g.fill();g.fillStyle=R;g.beginPath();g.arc(32,24,7,0,7);g.fill();g.fillStyle=Wt;g.fillRect(27,21,10,2);g.fillRect(27,26,10,2)}),
+  3:makeTex(function(g){g.fillStyle=STEEL;g.fillRect(0,0,64,64);g.fillStyle=K;for(var x=0;x<64;x+=16)g.fillRect(x,0,2,64);g.fillStyle=SKY;for(x=0;x<64;x+=16){for(var y=8;y<20;y+=3)g.fillRect(x+4,y,8,1);g.fillRect(x+12,30,2,6)}
+    g.fillStyle=K;g.fillRect(0,0,64,2);g.fillRect(0,62,64,2)}),
+  4:makeTex(function(g){g.fillStyle=NAVY;g.fillRect(0,0,64,64);g.fillStyle=R;g.fillRect(0,26,64,12);g.fillStyle=Wt;g.fillRect(0,30,64,2);g.fillRect(0,34,64,1)}),
+  5:makeTex(function(g){g.fillStyle=R;g.fillRect(0,0,64,64);g.fillStyle=Wt;g.fillRect(4,4,56,2);g.fillRect(4,58,56,2);g.fillRect(4,4,2,56);g.fillRect(58,4,2,56);g.fillRect(31,4,2,56);g.fillStyle=GOLD;g.fillRect(50,30,4,6)}),
+  6:makeTex(function(g){g.fillStyle='#8E1016';g.fillRect(0,0,64,64);g.fillStyle=GOLD;g.fillRect(4,4,56,2);g.fillRect(4,58,56,2);g.fillRect(4,4,2,56);g.fillRect(58,4,2,56);g.beginPath();g.arc(32,26,7,0,7);g.fill();g.fillRect(30,30,4,16);g.fillRect(34,40,5,3)}),
+  9:makeTex(function(g){g.fillStyle='#8D99AE';g.fillRect(0,0,64,64);g.fillStyle='#5C677D';g.fillRect(31,0,2,64);g.fillStyle=R;for(var y=8;y<60;y+=14){g.beginPath();g.moveTo(16,y+10);g.lineTo(32,y);g.lineTo(48,y+10);g.lineTo(44,y+12);g.lineTo(32,y+5);g.lineTo(20,y+12);g.fill()}g.fillStyle=K;g.fillRect(0,0,64,3);g.fillRect(0,61,64,3)})
+};
+tex[7]=tex[1];tex[8]=tex[2];tex[10]=tex[11]=tex[12]=tex[13]=tex[1];   /* secret walls look like their neighbours; posters fall back to stone */
+/* floor: blue wrestling mat; ceiling: dark beams */
+var floorTex=makeTex(function(g){g.fillStyle='#1F3A7A';g.fillRect(0,0,64,64);g.fillStyle='#23428A';for(var i=0;i<60;i++)g.fillRect((i*29)%64,(i*41)%64,2,1);g.fillStyle='#17306A';g.fillRect(0,0,64,1);g.fillRect(0,0,1,64)});
+var ceilTex=makeTex(function(g){g.fillStyle='#2A2420';g.fillRect(0,0,64,64);g.fillStyle='#3B302A';g.fillRect(0,0,64,10);g.fillRect(0,32,64,10);g.fillStyle='#1A1614';g.fillRect(0,10,64,2);g.fillRect(0,42,64,2)});
+
+var items={
+  bottle:makeTex(function(g){g.fillStyle=Wt;g.fillRect(27,34,10,24);g.fillStyle='#4CC9F0';g.fillRect(27,42,10,8);g.fillStyle=R;g.fillRect(29,29,6,5)}),
+  key:makeTex(function(g){g.fillStyle=GOLD;g.beginPath();g.arc(24,46,8,0,7);g.fill();g.fillStyle=K;g.beginPath();g.arc(24,46,3,0,7);g.fill();g.fillStyle=GOLD;g.fillRect(30,44,22,4);g.fillRect(44,48,3,6);g.fillRect(49,48,3,4)}),
+  jesus:makeTex(function(g){g.fillStyle=Wt;g.fillRect(26,24,12,16);g.fillStyle='#E0A070';g.beginPath();g.arc(32,20,5,0,7);g.fill();g.fillStyle=R;g.fillRect(26,28,12,3)}),
+  gear:makeTex(function(g){g.fillStyle=K;g.beginPath();g.arc(32,44,12,0,7);g.fill();g.fillStyle=R;g.fillRect(20,42,24,3)})
+};
+/* wrestler frames 0 stand,1 walk,2 walk,3 grab,4 hit,5 down (placeholder until wrestler.png loads) */
+var wFrames=[0,1,2,3,4,5].map(function(f){return makeTex(function(g){g.fillStyle=R;if(f===5){g.fillRect(8,52,48,8);return}g.beginPath();g.arc(32,10,7,0,7);g.fill();g.fillRect(22,18,20,22);g.fillRect(24,40,7,22);g.fillRect(33,40,7,22)})});
+/* opponent types: singlet color, speed, hit, sprawl chance, pin difficulty, points */
+var TYPES={
+  r:{name:'Rookie',  sing:[255,29,37],  dark:[176,16,24], speed:1.25,hit:6, cd:1.0, sprawl:.15,decay:22,pts:100},
+  v:{name:'Veteran', sing:[30,90,200],  dark:[16,52,128], speed:1.6, hit:9, cd:.85,sprawl:.4, decay:34,pts:200},
+  C:{name:'Champ',   sing:[40,40,44],   dark:[14,14,16],  speed:2.0, hit:12,cd:.7, sprawl:.6, decay:46,pts:400}
+};
+var tFrames={};
+function recolor(frames,t){var a=(255<<24)|(176<<0)|(16<<8)|(24<<16);
+  var from1=(255<<24)|(37<<16)|(29<<8)|255,from2=(255<<24)|(24<<16)|(16<<8)|176,
+      to1=(255<<24)|(t.sing[2]<<16)|(t.sing[1]<<8)|t.sing[0],to2=(255<<24)|(t.dark[2]<<16)|(t.dark[1]<<8)|t.dark[0];
+  return frames.map(function(f){var o=new Uint32Array(f.length);for(var i=0;i<f.length;i++){var c=f[i];o[i]=c===from1?to1:c===from2?to2:c}return o})}
+function buildTypes(){Object.keys(TYPES).forEach(function(k){tFrames[k]=recolor(wFrames,TYPES[k])})}
+buildTypes();
+
+function loadArt(url,cb){if(!url)return;var im=new Image();im.onload=function(){cb(im)};im.src=url}
+function frameFrom(im,i){var c=document.createElement('canvas');c.width=c.height=TEX;var g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,i*TEX,0,TEX,TEX,0,0,TEX,TEX);return pix(c)}
+loadArt(ART.wrestler,function(im){for(var i=0;i<6;i++)wFrames[i]=frameFrom(im,i);buildTypes()});
+Object.keys(ART.walls).forEach(function(k){loadArt(ART.walls[k],function(im){tex[k]=frameFrom(im,0)})});
+Object.keys(ART.items).forEach(function(k){loadArt(ART.items[k],function(im){items[k]=frameFrom(im,0)})});
+
+/* ---------- floors ----------
+   walls:  # stone  B banner  L lockers  M mat wall  D door  K locked door  E elevator (exit)
+           X secret stone wall  Y secret banner wall (push with Use)
+           F flag poster  S Striven poster  G / g Suplay sign (left / right half)
+   things: P start  r rookie  v veteran  C champ  j tiny Jesus  h Morgan headgear  b water  k key   */
+var LEVELS=[[
+"########################",
+"#P...F......#....r.....#",
+"#....D......#..........#",
+"#....#..j...D....#######",
+"###D##......#....#...Xh#",
+"#....#......#....D..k.##",
+"#.b..#####D##....#.....#",
+"#....#......######.v...#",
+"#..r.#.........h##.....#",
+"######...BBBB...##D#####",
+"#....D...B.jB...#......#",
+"#.j..#...BhjB...S..v...#",
+"#....#...BYBB...D......#",
+"####D#..........#####K##",
+"#.......r....b..L......#",
+"#...............L..j...#",
+"#..LLLL..LLLL...L......#",
+"#...............L..C..##",
+"#.b..........v..L....Xh#",
+"#############Gg###D#####",
+"#hX........#...........#",
+"##..j......#....b...C..#",
+"#..........D...........E",
+"########################"]];
+var CODE={'#':1,'B':2,'L':3,'M':4,'D':5,'K':6,'E':9,'X':7,'Y':8,'F':10,'S':11,'G':12,'g':13};
+var GEAR_TOTAL=0,FACE={10:'w',11:'w',12:'s',13:'s'};
+
+var map,doors,ents,P,level=0,score=0,pins=0,state='title',keyHeld=false,stamina=100,flashT=0,gear=0,stunT=0,pinning=null,t0=0;
+function loadLevel(n){
+  var rows=LEVELS[n];map=[];doors={};ents=[];gear=0;GEAR_TOTAL=0;
+  for(var y=0;y<rows.length;y++){map[y]=[];for(var x=0;x<rows[y].length;x++){
+    var ch=rows[y][x],v=CODE[ch]||0;map[y][x]=v;
+    if(v===5||v===6)doors[x+','+y]={o:0,dir:0,t:0,locked:v===6};
+    if(ch==='P')P={x:x+.5,y:y+.5,a:0};
+    if(TYPES[ch])ents.push({t:'w',k:ch,x:x+.5,y:y+.5,st:'idle',f:0,cd:0,anim:0,inv:0});
+    if(ch==='b')ents.push({t:'bottle',x:x+.5,y:y+.5});
+    if(ch==='j')ents.push({t:'jesus',x:x+.5,y:y+.5,float:true});
+    if(ch==='h'){ents.push({t:'gear',x:x+.5,y:y+.5,float:true});GEAR_TOTAL++}
+    if(ch==='k')ents.push({t:'key',x:x+.5,y:y+.5});
+  }}
+  keyHeld=false;stamina=100;hud();
+}
+function cell(x,y){return (map[y|0]||[])[x|0]}
+function solid(x,y){var v=cell(x,y);if(v===undefined)return true;if(v===5||v===6){var d=doors[(x|0)+','+(y|0)];return d.o<.9}return v>0}
+
+/* ---------- input ---------- */
+var keys={},touchMove={x:0,y:0};
+addEventListener('keydown',function(e){keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>-1)e.preventDefault();
+  if(state==='play'&&!e.repeat){if(e.code==='Space')grab();if(e.code==='KeyE'||e.code==='Enter')use()}});
+addEventListener('keyup',function(e){keys[e.code]=false});
+if('ontouchstart' in window||navigator.maxTouchPoints>0){document.body.classList.add('touch');document.getElementById('keys').textContent='Left: move · Grab: take down + mash to pin · Use: doors + secret walls'}
+var stick=document.getElementById('stick'),knob=document.getElementById('knob'),sid=null;
+function stickPos(t){var r=stick.getBoundingClientRect(),dx=t.clientX-(r.left+r.width/2),dy=t.clientY-(r.top+r.height/2),m=Math.min(1,Math.hypot(dx,dy)/55),a=Math.atan2(dy,dx);
+  touchMove.x=Math.cos(a)*m;touchMove.y=Math.sin(a)*m;knob.style.transform='translate('+touchMove.x*40+'px,'+touchMove.y*40+'px)'}
+stick.addEventListener('touchstart',function(e){sid=e.changedTouches[0].identifier;stickPos(e.changedTouches[0]);e.preventDefault()},{passive:false});
+stick.addEventListener('touchmove',function(e){for(var i=0;i<e.changedTouches.length;i++)if(e.changedTouches[i].identifier===sid)stickPos(e.changedTouches[i]);e.preventDefault()},{passive:false});
+stick.addEventListener('touchend',function(){sid=null;touchMove.x=touchMove.y=0;knob.style.transform=''});
+document.getElementById('bGrab').addEventListener('touchstart',function(e){e.preventDefault();if(state==='play')grab()},{passive:false});
+document.getElementById('bUse').addEventListener('touchstart',function(e){e.preventDefault();if(state==='play')use()},{passive:false});
+
+/* ---------- actions ---------- */
+function facing(){return {x:P.x+Math.cos(P.a)*.9,y:P.y+Math.sin(P.a)*.9}}
+function use(){
+  var f=facing(),fx=f.x|0,fy=f.y|0,v=cell(fx,fy);
+  if(v===7||v===8){map[fy][fx]=0;say('Secret!');score+=50;hud();return}
+  if(v===5||v===6){var d=doors[fx+','+fy];
+    if(d.locked){if(keyHeld){d.locked=false;keyHeld=false;hud();say('Unlocked')}else{say('Locked');return}}
+    d.dir=d.o>.5?-1:1;d.t=0}
+  else if(v===9){
+    if(gear<GEAR_TOTAL){say(gear+'/'+GEAR_TOTAL+' gear');return}
+    level++;if(level>=LEVELS.length){win()}else{say('Floor '+(level+1));loadLevel(level)}}
+}
+function grab(){
+  if(pinning){pinning.m=Math.min(100,pinning.m+13);return}  /* reaching 100 locks the pin */         /* mashing during a pin */
+  if(stunT>0)return;
+  var best=null,bd=1.5;
+  ents.forEach(function(e){if(e.t!=='w'||e.st==='down'||e.st==='pinned'||e.inv>0)return;
+    var dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)-P.a;
+    ang=Math.atan2(Math.sin(ang),Math.cos(ang));if(d<bd&&Math.abs(ang)<.45){bd=d;best=e}});
+  if(!best)return;
+  var T=TYPES[best.k];
+  /* sneak shot: they haven't spotted you yet, always works. Head-on: they might sprawl */
+  if(best.st==='chase'&&Math.random()<T.sprawl){
+    best.f=3;stunT=.7;say('Sprawled!');hurt(T.hit);best.cd=.5;return}
+  best.st='down';best.f=5;pinning={e:best,m:15,t:0};
+  document.getElementById('pin').hidden=false;
+}
+function updatePin(dt){
+  if(!pinning)return;var T=TYPES[pinning.e.k];
+  pinning.t+=dt;
+  if(pinning.m<100)pinning.m=Math.max(0,pinning.m-T.decay*dt);
+  document.getElementById('pinFill').style.width=Math.min(100,pinning.m)+'%';
+  if(pinning.m>=100){var e=pinning.e;e.st='pinned';pins++;score+=T.pts;pinning=null;document.getElementById('pin').hidden=true;say('Pinned! +'+T.pts);hud()}
+  else if(pinning.t>3.5||pinning.m<=0){var e2=pinning.e;e2.st='chase';e2.inv=1.2;e2.f=4;pinning=null;document.getElementById('pin').hidden=true;say('Escaped!')}
+}
+function say(t){var el=document.getElementById('flash');el.textContent=t;el.style.opacity=1;flashT=performance.now()+800}
+function hurt(n){stamina=Math.max(0,stamina-n);var h=document.getElementById('hurt');h.style.opacity=.35;setTimeout(function(){h.style.opacity=0},120);hud();if(stamina<=0)lose()}
+
+/* ---------- HUD ---------- */
+var face=document.getElementById('face').getContext('2d');
+function hud(){
+  document.getElementById('hFloor').textContent=level+1;document.getElementById('hScore').textContent=score;
+  document.getElementById('hPins').textContent=pins;document.getElementById('hGear').textContent=gear+'/'+GEAR_TOTAL;
+  var sb=document.getElementById('staBar'),on=Math.ceil(stamina/10),hb='';for(var i=0;i<10;i++)hb+='<i'+(i<on?'':' class="off"')+'></i>';sb.innerHTML=hb;
+  document.getElementById('hKey').textContent=keyHeld?'YES':'--';
+  face.fillStyle='#000';face.fillRect(0,0,32,32);face.fillStyle=stamina>60?'#E0A070':stamina>30?'#e8b08a':'#FF6A70';
+  face.beginPath();face.arc(16,15,10,0,7);face.fill();face.fillStyle='#1B1A17';face.fillRect(11,12,3,3);face.fillRect(18,12,3,3);
+  face.fillRect(11,20,10,2);if(stamina<=60)face.fillRect(11,19,2,2);face.fillStyle='#1B1A17';face.fillRect(5,10,4,8);face.fillRect(23,10,4,8);face.fillStyle='#FF1D25';face.fillRect(5,8,22,2);
+}
+
+/* ---------- game loop ---------- */
+var last=0;
+function step(t){
+  var dt=Math.min(.05,(t-last)/1000);last=t;t0=t;
+  if(state==='play'){update(dt,t);updatePin(dt)}
+  render();
+  if(flashT&&t>flashT){document.getElementById('flash').style.opacity=0;flashT=0}
+  requestAnimationFrame(step);
+}
+function tryMove(o,nx,ny,r){if(!solid(nx+(nx>o.x?r:-r),o.y))o.x=nx;if(!solid(o.x,ny+(ny>o.y?r:-r)))o.y=ny}
+function update(dt,t){
+  if(stunT>0)stunT-=dt;
+  var run=keys.ShiftLeft||keys.ShiftRight?1.6:1,sp=(pinning||stunT>0?0:2.6)*run*dt,rs=2.4*dt;
+  var fwd=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0)-touchMove.y;
+  var turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+touchMove.x*.9;
+  var strafe=(keys.KeyQ?-1:0)+(keys.KeyR?1:0);
+  if(!pinning)P.a+=turn*rs;
+  var nx=P.x+Math.cos(P.a)*fwd*sp-Math.sin(P.a)*strafe*sp,ny=P.y+Math.sin(P.a)*fwd*sp+Math.cos(P.a)*strafe*sp;
+  tryMove(P,nx,ny,.22);
+  Object.keys(doors).forEach(function(k){var d=doors[k];if(d.dir){d.o=Math.max(0,Math.min(1,d.o+d.dir*dt*1.6));if(d.o===0||d.o===1)d.dir=0}
+    if(d.o===1){d.t+=dt;var xy=k.split(','),inCell=(P.x|0)==xy[0]&&(P.y|0)==xy[1]||ents.some(function(e){return e.t==='w'&&(e.x|0)==xy[0]&&(e.y|0)==xy[1]});
+      if(d.t>4&&!inCell)d.dir=-1}});
+  ents.forEach(function(e){
+    var dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy);
+    if(e.t==='w'){
+      if(e.inv>0)e.inv-=dt;
+      if(e.st==='down'||e.st==='pinned')return;
+      var T=TYPES[e.k];
+      if(e.st==='idle'&&d<9&&sight(e.x,e.y,P.x,P.y))e.st='chase';
+      if(e.st==='chase'){
+        if(d>.9){var s=T.speed*dt;var ox=e.x,oy=e.y;tryMove(e,e.x+dx/d*s,e.y+dy/d*s,.25);
+          if(Math.abs(e.x-ox)+Math.abs(e.y-oy)<s*.2){var cx=(e.x+dx/d*.6)|0,cy=(e.y+dy/d*.6)|0,c=cell(cx,cy),dk=cx+','+cy;if(c===5&&doors[dk]&&doors[dk].o<1){doors[dk].dir=1;doors[dk].t=0}}
+          e.anim+=dt*6*T.speed;e.f=1+((e.anim|0)%2)}
+        else{e.cd-=dt;e.f=e.cd<.25?3:0;if(e.cd<=0){e.cd=T.cd;if(!pinning||pinning.e!==e)hurt(T.hit)}}
+      }
+    }else if(d<.5){
+      if(e.t==='bottle'){if(stamina>=100)return;stamina=Math.min(100,stamina+25);say('+Stamina')}
+      if(e.t==='jesus'){score+=500;say('Blessed +500')}
+      if(e.t==='key'){keyHeld=true;say('Key')}
+      if(e.t==='gear'){gear++;score+=1000;say('Morgan gear '+gear+'/'+GEAR_TOTAL);if(gear===GEAR_TOTAL)setTimeout(function(){say('Find the exit!')},900)}
+      e.gone=true;hud();
+    }
+  });
+  ents=ents.filter(function(e){return !e.gone});
+}
+function sight(x0,y0,x1,y1){var d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d*4);for(var i=1;i<n;i++){var x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(solid(x,y))return false}return true}
+
+/* ---------- renderer ---------- */
+var FOV=.66;
+function shade(c,k){return (c&0xff000000)|((((c>>16)&255)*k)<<16)|((((c>>8)&255)*k)<<8)|((c&255)*k)}
+function render(){
+  if(!map){ctx.putImageData(img,0,0);return}
+  var dirX=Math.cos(P.a),dirY=Math.sin(P.a),plX=-dirY*FOV,plY=dirX*FOV,half=H>>1,posZ=W*K2*.5;
+  /* floor + ceiling */
+  var r0x=dirX-plX,r0y=dirY-plY,r1x=dirX+plX,r1y=dirY+plY;
+  for(var y=half+1;y<H;y++){
+    var rd=posZ/(y-half),sx=rd*(r1x-r0x)/W,sy=rd*(r1y-r0y)/W,fx=P.x+rd*r0x,fy=P.y+rd*r0y,k=Math.max(.35,Math.min(1,1.6/rd)),row=y*W,crow=(H-1-y)*W;
+    for(var x=0;x<W;x++){var tx=((fx*TEX)|0)&63,ty=((fy*TEX)|0)&63,i=ty*TEX+tx;
+      buf[row+x]=shade(floorTex[i],k);buf[crow+x]=shade(ceilTex[i],k*.9);fx+=sx;fy+=sy}
+  }
+  for(var x=0;x<W;x++)buf[half*W+x]=buf[(half+1)*W+x];
+  /* walls */
+  for(x=0;x<W;x++){
+    var cam=2*x/W-1,rx=dirX+plX*cam,ry=dirY+plY*cam,mx=P.x|0,my=P.y|0;
+    var ddx=Math.abs(1/rx),ddy=Math.abs(1/ry),stx,sty,sdx,sdy,side=0,hit=0,dist=0,wx=0,tid=1;
+    if(rx<0){stx=-1;sdx=(P.x-mx)*ddx}else{stx=1;sdx=(mx+1-P.x)*ddx}
+    if(ry<0){sty=-1;sdy=(P.y-my)*ddy}else{sty=1;sdy=(my+1-P.y)*ddy}
+    for(var g=0;g<64&&!hit;g++){
+      if(sdx<sdy){sdx+=ddx;mx+=stx;side=0}else{sdy+=ddy;my+=sty;side=1}
+      var v=(map[my]||[])[mx];if(v===undefined){hit=1;tid=1;dist=side?sdy-ddy:sdx-ddx;break}
+      if(v===5||v===6){var dr=doors[mx+','+my],pd=side?(my-P.y+(1-sty)/2+sty*.5)/ry:(mx-P.x+(1-stx)/2+stx*.5)/rx;
+        var hw=side?P.x+pd*rx:P.y+pd*ry;
+        if((hw|0)===(side?mx:my)){var fr=hw-Math.floor(hw);if(fr>=dr.o){hit=1;dist=pd;wx=fr-dr.o;tid=v}}
+      }else if(v>0){hit=1;tid=v;dist=side?sdy-ddy:sdx-ddx;wx=side?P.x+dist*rx:P.y+dist*ry;wx-=Math.floor(wx)}
+    }
+    zbuf[x]=dist;
+    var lh=((W*K2)/dist)|0,y0=Math.max(0,(H-lh)>>1),y1=Math.min(H,(H+lh)>>1),Tx=tex[tid]||tex[1];
+    if(tid>=10&&!((FACE[tid]==='w'&&side===0&&rx>0)||(FACE[tid]==='s'&&side===1&&ry<0)))Tx=tex[1];
+    var tx=(wx*TEX)|0;if(tid!==5&&tid!==6&&((side===0&&rx<0)||(side===1&&ry>0)))tx=TEX-tx-1;
+    var stepT=TEX/lh,tp=(y0-(H-lh)/2)*stepT,kk=(side?.8:1)*Math.max(.45,Math.min(1,2.2/dist));
+    for(var yy=y0;yy<y1;yy++){buf[yy*W+x]=shade(Tx[((tp|0)&63)*TEX+tx],kk);tp+=stepT}
+  }
+  /* sprites */
+  var list=ents.map(function(e){var dx=e.x-P.x,dy=e.y-P.y;return {e:e,d:dx*dx+dy*dy,dx:dx,dy:dy}}).sort(function(a,b){return b.d-a.d});
+  var inv=1/(plX*dirY-dirX*plY);
+  list.forEach(function(s){
+    var tX=inv*(dirY*s.dx-dirX*s.dy),tY=inv*(-plY*s.dx+plX*s.dy);if(tY<=.1)return;
+    var e=s.e,scr=((W/2)*(1+tX/tY))|0,sh=Math.abs(((W*K2)/tY)|0),sw=sh,T;
+    T=e.t==='w'?tFrames[e.k][e.st==='pinned'||e.st==='down'?5:e.f]:items[e.t];
+    var lift=e.float?((Math.sin(t0/300+e.x*3)*.06)*sh)|0:0;
+    var ys=((H-sh)>>1)+lift,xs=scr-(sw>>1),kk=Math.max(.45,Math.min(1,2.2/tY));
+    for(var x=Math.max(0,xs);x<Math.min(W,xs+sw);x++){if(tY>=zbuf[x])continue;var tx=(((x-xs)*TEX/sw)|0)&63;
+      for(var y=Math.max(0,ys);y<Math.min(H,ys+sh);y++){var c=T[((((y-ys)*TEX/sh)|0)&63)*TEX+tx];if(c)buf[y*W+x]=shade(c,kk)}}
+  });
+  ctx.putImageData(img,0,0);
+}
+
+/* ---------- screens ---------- */
+var msg=document.getElementById('msg');
+function show(h,p,btn){msg.innerHTML='<img class="logo" src="logo-pixel.png" alt="Suplay"><h1>'+h+'</h1><p>'+p+'</p><button id="start">'+btn+'</button>';msg.hidden=false;document.getElementById('start').onclick=begin}
+function begin(){msg.hidden=true;if(state!=='play'){if(state!=='title'){level=0;score=0;pins=0}loadLevel(level);pinning=null;document.getElementById('pin').hidden=true;state='play'}}
+function lose(){state='over';pinning=null;document.getElementById('pin').hidden=true;show('PINNED','The back halls got you. Shake it off.<br>Score '+score+' · Pins '+pins+' · Gear '+gear+'/'+GEAR_TOTAL,'Again')}
+function win(){state='over';level=0;show('<span>ALL GEAR FOUND</span>','You cleared the back halls.<br>Score '+score+' · Pins '+pins,'Run it back')}
+document.getElementById('start').onclick=begin;
+fit();addEventListener('resize',fit);loadLevel(0);hud();requestAnimationFrame(step);
+if(location.hash==='#debug')window.__g={get P(){return P},get ents(){return ents},get doors(){return doors},use:use,grab:grab,get stamina(){return stamina},get pins(){return pins},get gear(){return gear},get map(){return map},get pinning(){return pinning}};
+})();
+</script>
+</body>
+</html>
