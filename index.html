@@ -1025,6 +1025,9 @@ function saveScreen(thenQuit){var data=snapshot(),back=emailForm('SAVE <span>GAM
 function submitScore(){if(!playerName)return;api({action:'score',name:playerName,score:score,pins:pins,floor:level+1,diff:DNAMES[gender][diffIdx]}).catch(function(){})}
 document.getElementById('pause').onclick=pauseMenu;
 addEventListener('keydown',function(e){if(e.code==='Escape'){if(state==='play')pauseMenu();else if(state==='paused')resume()}});
+addEventListener('message',function(e){if(e.data!=='backhalls:exit')return;
+  if(state==='play'||state==='paused'||state==='ask'||state==='pray'){document.getElementById('ask').hidden=true;state='paused';msg.className='';msg.hidden=false;quitAsk();try{parent.postMessage('backhalls:prompt','*')}catch(x){}}
+  else{try{parent.postMessage('backhalls:quit','*')}catch(x){}}});
 window.backHalls={pause:pauseMenu,save:function(){if(state==='play')pauseMenu();if(state==='paused')quitAsk()}};
 var PRAYER='As I hit the mat today<br>For strength and power from God I pray...<br>And when my arms and legs get weak,<br>I pray my heart will move my feet.';
 function win(){submitScore();Music.song('l6','l6h');document.getElementById('pause').hidden=true;state='over';level=0;msg.className='end';
