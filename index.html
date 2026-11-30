@@ -624,7 +624,7 @@ window.SFX={play(n){try{if(!SON||!MAP[n])return;if(!ac)init();if(ac.state!=='run
 /* ============ ART files (64 x 64 pixels per frame). Empty = placeholder art. ============ */
 var ART = {
   wrestler:"wrestler.png",             // strip of 6 frames: stand, walk, walk, grab, hit, down
-  walls:{10:"tex-poster-flag.png", 11:"tex-poster-striven.png", 12:"tex-sign-left.png", 13:"tex-sign-right.png", 14:"tex-raf.png"},
+  walls:{10:"tex-poster-flag.png", 11:"tex-poster-striven.png", 12:"tex-sign-left.png", 13:"tex-sign-right.png", 14:"tex-raf.png", 15:"tex-kickoff.png", 16:"tex-shutup.png", 17:"tex-sariah.png", 18:"tex-herra.png"},
   items:{jesus:"spr-jesus.png", gear:"spr-gear.png", bottle:"spr-water.png", key:"spr-key.png", whey:"spr-whey.png", candy:"spr-candy.png", feast:"spr-feast.png", scale:"spr-scale.png"}
 };
 /* ======================================================================================= */
@@ -653,7 +653,7 @@ var tex={
   6:makeTex(function(g){g.fillStyle='#8E1016';g.fillRect(0,0,64,64);g.fillStyle=GOLD;g.fillRect(4,4,56,2);g.fillRect(4,58,56,2);g.fillRect(4,4,2,56);g.fillRect(58,4,2,56);g.beginPath();g.arc(32,26,7,0,7);g.fill();g.fillRect(30,30,4,16);g.fillRect(34,40,5,3)}),
   9:makeTex(function(g){g.fillStyle='#8D99AE';g.fillRect(0,0,64,64);g.fillStyle='#5C677D';g.fillRect(31,0,2,64);g.fillStyle=R;for(var y=8;y<60;y+=14){g.beginPath();g.moveTo(16,y+10);g.lineTo(32,y);g.lineTo(48,y+10);g.lineTo(44,y+12);g.lineTo(32,y+5);g.lineTo(20,y+12);g.fill()}g.fillStyle=K;g.fillRect(0,0,64,3);g.fillRect(0,61,64,3)})
 };
-tex[7]=tex[1];tex[8]=tex[2];tex[10]=tex[11]=tex[12]=tex[13]=tex[14]=tex[1];   /* secret walls look like their neighbours; posters fall back to stone */
+tex[7]=tex[1];tex[8]=tex[2];tex[10]=tex[11]=tex[12]=tex[13]=tex[14]=tex[15]=tex[16]=tex[17]=tex[18]=tex[1];   /* secret walls look like their neighbours; posters fall back to stone */
 /* floor: blue wrestling mat; ceiling: dark beams */
 var floorTex=makeTex(function(g){g.fillStyle='#1F3A7A';g.fillRect(0,0,64,64);g.fillStyle='#23428A';for(var i=0;i<60;i++)g.fillRect((i*29)%64,(i*41)%64,2,1);g.fillStyle='#17306A';g.fillRect(0,0,64,1);g.fillRect(0,0,1,64)});
 var ceilTex=makeTex(function(g){g.fillStyle='#2A2420';g.fillRect(0,0,64,64);g.fillStyle='#3B302A';g.fillRect(0,0,64,10);g.fillRect(0,32,64,10);g.fillStyle='#1A1614';g.fillRect(0,10,64,2);g.fillRect(0,42,64,2)});
@@ -712,7 +712,7 @@ Object.keys(ART.items).forEach(function(k){loadArt(ART.items[k],function(im){ite
            F flag poster  S Striven poster  G / g Suplay sign (left / right half)
    things: P start  r rookie  v veteran  C champ  j tiny Jesus  h Morgan headgear  b water  k key   */
 var LEVELS=[[
-"########R###############",
+"###T####R######W########",
 "#P...F......#....r.....#",
 "#....D......#..........#",
 "#....#..j...D....#######",
@@ -735,9 +735,9 @@ var LEVELS=[[
 "#hX........#...........#",
 "##..j......#....w...C..#",
 "#..........D...........E",
-"########################"]];
-var CODE={'#':1,'B':2,'L':3,'M':4,'D':5,'K':6,'E':9,'X':7,'Y':8,'F':10,'S':11,'G':12,'g':13,'R':14};
-var GEAR_TOTAL=0,FACE={10:'w',11:'w',12:'s',13:'s',14:'a'};
+"######N#########O#######"]];
+var CODE={'#':1,'B':2,'L':3,'M':4,'D':5,'K':6,'E':9,'X':7,'Y':8,'F':10,'S':11,'G':12,'g':13,'R':14,'T':15,'W':16,'N':17,'O':18};
+var GEAR_TOTAL=0,FACE={10:'w',11:'w',12:'s',13:'s',14:'a',15:'a',16:'a',17:'a',18:'a'};
 
 var shakeT=0,opened=[],proteinT=0,weightCut=false,playerName='',hp=100,bossDone=false,boss=null,grabT=9,walkT=0,prayT=0,map,doors,ents,P,level=0,score=0,pins=0,state='title',keyHeld=false,stamina=100,flashT=0,gear=0,stunT=0,pinning=null,t0=0;
 function loadLevel(n){
