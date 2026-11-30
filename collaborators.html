@@ -10,8 +10,9 @@
   body{margin:0;background:#FFFFFF;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
   .wrap{max-width:1400px;margin:0 auto;padding:28px 20px 60px}
   .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;padding-bottom:14px;border-bottom:1.5px solid var(--ink)}
-  h1{margin:0;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-  h1 span{color:var(--red)}
+  h1{margin:0;font-size:28px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  h1{display:flex;align-items:center;gap:.45em}
+  h1 .mark{display:inline-block;width:1.05em;height:1.05em;flex:none;background:var(--ink);-webkit-mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat;mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat}
   .sub{margin-top:6px;color:var(--muted);font-size:12px}
   button,input,textarea{font:inherit}
   .btn{background:#fff;color:var(--ink);border:1.5px solid var(--ink);padding:10px 14px;min-height:44px;cursor:pointer;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
@@ -49,7 +50,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1>Collabor<span>a</span>tors</h1><div class="sub">Who's on the team, how to reach them, and what they own.</div></div>
+    <div><h1><i class="mark" aria-hidden="true"></i>Collaborators</h1><div class="sub">Who's on the team, how to reach them, and what they own.</div></div>
     <button type="button" class="btn red" id="add">+ Add person</button>
   </div>
   <div class="grid" id="grid"></div>

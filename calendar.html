@@ -12,7 +12,8 @@
   .wrap{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
   .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
   h1{margin:0;font-size:28px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-  h1 span{color:var(--red)}
+  h1{display:flex;align-items:center;gap:.45em}
+  h1 .mark{display:inline-block;width:1.05em;height:1.05em;flex:none;background:var(--ink);-webkit-mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat;mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat}
   .range{margin-top:6px;color:var(--muted);font-size:12px}
   .nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   button,select,input,textarea{font:inherit}
@@ -88,7 +89,7 @@
 <div class="wrap">
   <div class="top">
     <div>
-      <h1>Suplay <span>Week</span></h1>
+      <h1><i class="mark" aria-hidden="true"></i>Calendar</h1>
       <div class="range mono" id="range"></div>
     </div>
     <div class="nav">
