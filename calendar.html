@@ -38,6 +38,8 @@
   .it{display:flex;gap:7px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;padding:5px 4px;border-radius:5px;font-size:13px;cursor:pointer;color:var(--ink)}
   .it:hover{background:var(--soft)}
   .dot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:6px;display:inline-block}
+  .t-play{background:#fff;border:2px solid var(--ink);border-radius:2px}
+  .it.play span,.item.play .ttl{font-style:italic}
   .t-todo{background:var(--ink)} .t-meeting{background:var(--red)} .t-event{background:#E38A00} .t-drop{background:#C2185B} .t-deadline{border:2px solid var(--red);background:#fff}
   .done{text-decoration:line-through;color:var(--muted)}
   .more{font-size:12px;color:var(--muted)}
@@ -116,6 +118,7 @@
     <span><i class="dot t-event"></i>Event or shoot</span>
     <span><i class="dot t-drop"></i>Drop or email</span>
     <span><i class="dot t-deadline"></i>Deadline</span>
+    <span><i class="dot t-play"></i>Play from Strategy</span>
   </div>
   <div class="note" id="note"></div>
 </div>
@@ -213,7 +216,13 @@
     try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
     syncSet('calendar',db);
   }
+  /* dated plays from Strategy show on the calendar too (read only here; edit them in Strategy) */
+  var PLAYS=[];
+  function pullPlays(){syncGet('plays').then(function(d){if(!d.ok||!d.data)return;var x=JSON.parse(d.data);PLAYS=Array.isArray(x)?x:[];render()}).catch(function(){})}
+  function playsFor(ds){return PLAYS.filter(function(p){return p&&!p.x&&p.status!=='Done'&&p.date===ds})}
+  function openPlay(){try{if(window.parent&&window.parent.suplayOpenSection){window.parent.suplayOpenSection('strategy');return}}catch(e){}}
   function pull(){
+    pullPlays();
     syncGet('calendar').then(function(d){if(!d.ok)return;if(d.data){var x=JSON.parse(d.data);db.items=x.items||[];db.series=x.series||{};try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}render()}else{syncSet('calendar',db)}}).catch(function(){});
   }
   document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
@@ -264,14 +273,15 @@
       card.appendChild(hd);
       var sched=scheduleFor(day).filter(function(s){return s.type!=='busy'});
       sched.forEach(function(s){card.appendChild(btn('chip '+s.type,fmt(s.s)+' '+s.title,function(){openDay(day);openSeries(s,day)}))});
-      var list=itemsFor(ds);
+      var list=itemsFor(ds),pl=playsFor(ds);
+      pl.forEach(function(p){var b=btn('it play','',openPlay);b.title='Play in Strategy';b.appendChild(el('i','dot t-play'));b.appendChild(el('span','',p.title));card.appendChild(b)});
       list.slice(0,4).forEach(function(it){
         var b=btn('it','',function(){openDay(day);openItem(it)});
         b.appendChild(el('i','dot t-'+it.type));b.appendChild(el('span',it.done?'done':'',(itemTime(it)?itemTime(it)+' ':'')+it.title));
         card.appendChild(b);
       });
       if(list.length>4)card.appendChild(el('div','more','+'+(list.length-4)+' more'));
-      if(!list.length&&!sched.length)card.appendChild(el('div','more','Nothing yet'));
+      if(!list.length&&!sched.length&&!pl.length)card.appendChild(el('div','more','Nothing yet'));
       card.appendChild(btn('openday mono','Open day →',function(){openDay(day)}));
       wk.appendChild(card);
     })(i)}
@@ -303,8 +313,10 @@
       sc.appendChild(r);
     });
     var ul=document.getElementById('ditems');ul.innerHTML='';
-    var list=itemsFor(ds);
-    if(!list.length)ul.appendChild(el('li','empty','Nothing added yet.'));
+    var list=itemsFor(ds),pl=playsFor(ds);
+    if(!list.length&&!pl.length)ul.appendChild(el('li','empty','Nothing added yet.'));
+    pl.forEach(function(p){var li=el('li','item play');var main=btn('main','',openPlay);main.appendChild(el('div','ttl',p.title));
+      main.appendChild(el('div','meta',['Play in Strategy',p.status,p.lead?'Lead: '+p.lead:''].filter(Boolean).join(' \u00b7 ')+'  \u2192'));li.appendChild(main);ul.appendChild(li)});
     list.forEach(function(it){
       var li=el('li','item');
       var cb=document.createElement('input');cb.type='checkbox';cb.checked=!!it.done;cb.setAttribute('aria-label','Mark done: '+it.title);
