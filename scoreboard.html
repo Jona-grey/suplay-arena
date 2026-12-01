@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suplay Scoreboard</title>
+<style>
+  :root{--red:#FF1D25;--ink:#1B1A17;--muted:#67635C;--line:#E8E4DC;--bg:#FFFFFF;--soft:#FAF8F4;--up:#2e9b55}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.4}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+  .wrap{max-width:1400px;margin:0 auto;padding:28px 20px 60px}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1.5px solid var(--ink);margin-bottom:22px}
+  h1{margin:0;font-size:28px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:.45em}
+  h1 .mark{display:inline-block;width:1.05em;height:1.05em;flex:none;background:var(--ink);-webkit-mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat;mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat}
+  .sub{margin-top:6px;color:var(--muted);font-size:12px}
+  .btn{background:#fff;color:var(--ink);border:1.5px solid var(--ink);padding:10px 14px;min-height:44px;cursor:pointer;border-radius:6px;font:inherit;font-size:12px}
+  .btn:hover{background:var(--ink);color:#fff}
+  .label{font-size:11px;color:var(--muted);margin:0 0 10px}
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:26px}
+  .tile{border:1.5px solid var(--line);border-radius:10px;padding:18px 18px 16px;background:#fff;min-width:0}
+  .tile.main{border-color:var(--ink)}
+  .tile .k{font-size:11px;color:var(--muted)}
+  .tile .v{font-size:clamp(26px,3.2vw,42px);font-weight:800;letter-spacing:-.01em;margin:8px 0 6px;line-height:1.05;overflow-wrap:anywhere}
+  .tile .v.small{font-size:clamp(17px,1.7vw,22px);font-weight:700;letter-spacing:0}
+  .chg{font-size:12px;font-weight:700}
+  .chg.up{color:var(--up)}.chg.down{color:var(--red)}.chg.flat{color:var(--muted)}
+  .cols{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+  .box{border:1.5px solid var(--line);border-radius:10px;padding:16px 18px;background:#fff}
+  .rank{display:flex;flex-direction:column}
+  .rank div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .rank div:last-child{border-bottom:0}
+  .rank b{font-weight:700;white-space:nowrap}
+  .rank .n{color:var(--muted);margin-right:10px;font-variant-numeric:tabular-nums}
+  .big{font-size:30px;font-weight:800;margin:6px 0 4px}
+  .muted{color:var(--muted);font-size:13px}
+  .note{margin-top:18px;font-size:12px;color:var(--muted)}
+  .msg{border:1.5px dashed var(--muted);border-radius:10px;padding:22px;background:var(--soft);font-size:14px;line-height:1.6}
+  .msg b{display:block;margin-bottom:6px}
+  .skel{color:var(--line)}
+  @media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1><i class="mark" aria-hidden="true"></i>Scoreboard</h1>
+      <div class="sub mono" id="sub">Last 7 days from Shopify · Updated hourly</div>
+    </div>
+    <button class="btn mono" id="reload" type="button">Refresh</button>
+  </div>
+  <div id="body"><p class="muted">Loading the numbers…</p></div>
+</div>
+<script>
+(function(){
+  var SYNC_URL='https://script.google.com/macros/s/AKfycbwY13RdgnES5r9QLyrGDzKaA2G-iGcWfPHvKt59vq14Ck75VSOkjYMmBIEQtPvSy-vSsA/exec',SYNC_KEY='suplay-backhalls';
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function money(n,cur){try{return new Intl.NumberFormat('en-US',{style:'currency',currency:cur||'USD',maximumFractionDigits:n>=1000?0:2}).format(n)}catch(e){return '$'+Math.round(n)}}
+  function change(now,before){var c=el('div','chg mono');if(!before&&!now){c.className+=' flat';c.textContent='No sales either week';return c}
+    if(!before){c.className+=' up';c.textContent='▲ New this week';return c}
+    var p=Math.round((now-before)/before*100);c.className+=p>0?' up':p<0?' down':' flat';c.textContent=(p>0?'▲ +':p<0?'▼ ':'')+p+'% vs last week';return c}
+  function ago(iso){var m=Math.round((Date.now()-new Date(iso).getTime())/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);return h+(h===1?' hour ago':' hours ago')}
+  function tile(k,v,chg,cls){var t=el('div','tile'+(cls?' '+cls:''));t.appendChild(el('div','k mono',k));var vv=el('div','v',v);if(cls==='small')vv.className='v small';t.appendChild(vv);if(chg)t.appendChild(chg);return t}
+  function render(b){
+    var body=document.getElementById('body');body.innerHTML='';var w=b.week,l=b.lastWeek,m=b.month,cur=w.currency;
+    var tiles=el('div','tiles');
+    var t1=tile('Sales',money(w.sales,cur),change(w.sales,l.sales));t1.classList.add('main');tiles.appendChild(t1);
+    tiles.appendChild(tile('Orders',String(w.orders),change(w.orders,l.orders)));
+    tiles.appendChild(tile('Average order',money(w.avg,cur),change(w.avg,l.avg)));
+    var best=w.top[0];var bt=tile('Best seller',best?best.title:'—',null);bt.querySelector('.v').className='v small';
+    if(best)bt.appendChild(el('div','chg flat mono',best.units+(best.units===1?' sold':' sold')));tiles.appendChild(bt);
+    body.appendChild(tiles);
+    var cols=el('div','cols');
+    var b1=el('div','box');b1.appendChild(el('p','label mono','Top sellers · last 7 days'));var rk=el('div','rank');
+    if(!w.top.length)rk.appendChild(el('div','muted','No sales yet this week.'));
+    w.top.forEach(function(x,i){var r=el('div','');var left=el('span','');left.appendChild(el('span','n',String(i+1)));left.appendChild(document.createTextNode(x.title));r.appendChild(left);r.appendChild(el('b','',x.units+' sold'));rk.appendChild(r)});
+    b1.appendChild(rk);cols.appendChild(b1);
+    var b2=el('div','box');b2.appendChild(el('p','label mono',(b.monthLabel||'This month')+' so far'));b2.appendChild(el('div','big',money(m.sales,cur)));
+    b2.appendChild(el('div','muted',m.orders+(m.orders===1?' order':' orders')+' · '+money(m.avg,cur)+' average'));
+    b2.appendChild(el('p','label mono',' ')).style.margin='14px 0 0';
+    b2.appendChild(el('div','muted','The 7 days before this week: '+money(l.sales,cur)+' from '+l.orders+(l.orders===1?' order.':' orders.')));
+    cols.appendChild(b2);body.appendChild(cols);
+    body.appendChild(el('div','note mono','Updated '+ago(b.updated)+' · Cancelled and test orders left out'));
+  }
+  function problem(text){var body=document.getElementById('body');body.innerHTML='';var m=el('div','msg');m.appendChild(el('b','','The scoreboard isn’t connected to Shopify yet.'));
+    m.appendChild(document.createTextNode('Finish the Shopify setup in the Apps Script, then press Refresh. '));m.appendChild(el('div','muted mono',text||''));body.appendChild(m)}
+  function load(){fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=scoreboard&t='+Date.now()).then(function(r){return r.json()}).then(function(d){if(d&&d.ok&&d.board)render(d.board);else problem(d&&d.error)}).catch(function(){problem('Could not reach the Google Sheet.')})}
+  document.getElementById('reload').onclick=load;load();
+})();
+</script>
+</body>
+</html>
