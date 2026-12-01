@@ -73,6 +73,9 @@
   @media (max-width:560px){#msg .tbtns{flex-direction:column;align-items:center}#msg .tbtns button{min-width:min(300px,80vw)}}
   body.menus #hud{display:none}
   @media (max-width:560px){#msg p.how{white-space:normal;font-size:8px;max-width:34em}}
+  #msg .taphint{margin-top:2.2em;color:var(--red);font-size:clamp(9px,1.4vw,13px);animation:tapblink 1.2s steps(2,jump-none) 2.6s infinite both}
+  @keyframes tapblink{0%{opacity:1}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){#msg .taphint{animation:none}}
   #msg .credit{width:min(195px,45vw);margin:0 auto 20px;display:block;position:relative}
   #msg .credit img{width:100%;display:block;image-rendering:pixelated}
   #msg .credit i{position:absolute;inset:0;background:url(credit-ink.png) 0 0/3600% 100% no-repeat;image-rendering:pixelated;animation:credwrite 1.9s steps(36,jump-none) .6s both}
@@ -547,6 +550,8 @@ window.Music={
  stop(fade){try{if(!ac)return;const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+(fade||.4));setTimeout(()=>{clearInterval(timer);timer=null;song=null},(fade||.4)*1000+50)}catch(e){}},
  unlock(){try{ensure()}catch(e){}},
  get on(){return MON},
+ set(v){if(!!v!==MON)this.toggle();return MON},
+ running(){return !!ac&&ac.state==='running'},
  toggle(){MON=!MON;try{localStorage.setItem('bh-music',MON?'on':'off')}catch(e){}if(master)master.gain.setTargetAtTime(MON?vol():0,ac.currentTime,.05);return MON}
 };
 })();
@@ -636,7 +641,7 @@ const GROUPS=[
 const MAP={};GROUPS.forEach(g=>g.items.forEach(it=>MAP[it[0]]=it[1]));
 let SON=true;try{SON=localStorage.getItem('bh-sfx')!=='off'}catch(e){}
 window.SFX={play(n){try{if(!SON||!MAP[n])return;if(!ac)init();if(ac.state!=='running')ac.resume();MAP[n](ac.currentTime+.01)}catch(e){}},
- get on(){return SON},toggle(){SON=!SON;try{localStorage.setItem('bh-sfx',SON?'on':'off')}catch(e){}return SON}};
+ get on(){return SON},set(v){if(!!v!==SON)this.toggle();return SON},toggle(){SON=!SON;try{localStorage.setItem('bh-sfx',SON?'on':'off')}catch(e){}return SON}};
 })();
 </script>
 <script>
@@ -1078,8 +1083,8 @@ function api(params){var q=Object.keys(params).map(function(k){return encodeURIC
   return fetch(API+'?key='+APIKEY+'&'+q).then(function(r){return r.json()})}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 var TITLE_HTML=msg.innerHTML;
-function splash(){menus(true);msg.className='';msg.innerHTML='<div class="credit" role="img" aria-label="Hello my name is Jona"><img src="credit-blank.png" alt=""><i></i></div><p>Game produced by Suplay.com</p><p>Designed and built by Jonathan Grey</p>';msg.hidden=false;
-  var go=function(){if(state!=='title')return;clearTimeout(tt);msg.onclick=null;titleScreen()},tt=setTimeout(go,4000);msg.onclick=go}
+function splash(){menus(true);msg.className='';msg.innerHTML='<div class="credit" role="img" aria-label="Hello my name is Jona"><img src="credit-blank.png" alt=""><i></i></div><p>Game produced by Suplay.com</p><p>Designed and built by Jonathan Grey</p><p class="taphint">Tap to start</p>';msg.hidden=false;
+  var go=function(){if(state!=='title'||!msg.querySelector('.taphint'))return;msg.onclick=null;removeEventListener('keydown',kgo);titleScreen()},kgo=function(e){if(e.key==='Enter'||e.key===' ')go()};msg.onclick=go;addEventListener('keydown',kgo)}
 addEventListener('pointerdown',function f(){Music.unlock();if(state==='title')Music.title('splash');removeEventListener('pointerdown',f)});
 addEventListener('keydown',function f(){Music.unlock();if(state==='title')Music.title('splash');removeEventListener('keydown',f)});
 function menus(on){document.body.classList.toggle('menus',on);fit()}
@@ -1108,7 +1113,7 @@ function continueScreen(){var back=emailForm('CONTINUE <span>GAME</span>','Load'
     if(!d.ok||!d.found){m.textContent='No save found for that email';return}var data;try{data=JSON.parse(d.data)}catch(e){m.textContent='That save could not be read';return}
     msg.hidden=true;menus(false);state='play';restore(data);song(FLOOR_SONG);document.getElementById('pause').hidden=false;say('Welcome back '+(playerName||''))}).catch(function(){m.textContent='Could not reach the save server'})});back.onclick=titleScreen}
 function pauseMenu(){if(state!=='play')return;state='paused';msg.className='';msg.innerHTML='<h1>PAUSED</h1><div class="row"><button id="pRes">Resume</button><button id="pSave">Save game</button><button id="pQuit">Quit</button></div><div class="row"><button id="pMus">Music: '+(Music.on?'On':'Off')+'</button><button id="pSfx">Sound: '+(SFX.on?'On':'Off')+'</button></div>';msg.hidden=false;
-  var mb=document.getElementById('pMus'),sb=document.getElementById('pSfx');mb.onclick=function(){mb.textContent='Music: '+(Music.toggle()?'On':'Off')};sb.onclick=function(){sb.textContent='Sound: '+(SFX.toggle()?'On':'Off')};
+  var mb=document.getElementById('pMus'),sb=document.getElementById('pSfx');mb.onclick=function(){mb.textContent='Music: '+(Music.toggle()?'On':'Off');tellSound()};sb.onclick=function(){sb.textContent='Sound: '+(SFX.toggle()?'On':'Off');tellSound()};
   document.getElementById('pRes').onclick=resume;document.getElementById('pSave').onclick=saveScreen;document.getElementById('pQuit').onclick=quitAsk}
 function resume(){msg.hidden=true;state='play'}
 function quitAsk(){msg.innerHTML='<h1>SAVE <span>FIRST?</span></h1><div class="row"><button id="qYes">Yes</button><button id="qNo">No</button></div>';
@@ -1127,7 +1132,13 @@ var PRAYER='As I hit the mat today<br>For strength and power from God I pray...<
 function win(){menus(true);submitScore();Music.song('l6','l6h');document.getElementById('pause').hidden=true;state='over';level=0;msg.className='end';
   msg.innerHTML='<img class="jesus" src="spr-jesus.png" alt=""><p class="prayer">'+PRAYER+'</p><p>Score '+score+' &middot; Pins '+pins+'</p><button id="start">Run it back</button>';
   msg.hidden=false;document.getElementById('start').onclick=function(){msg.className='';titleScreen()}}
+/* ---- sound: start right away when the browser allows it, and let the dashboard's speaker button control it ---- */
+function tellSound(){try{parent.postMessage('backhalls:sound-state:'+((Music.on||SFX.on)?'on':'off'),'*')}catch(x){}}
+function setSound(on){Music.set(on);SFX.set(on);var mb=document.getElementById('pMus'),sb=document.getElementById('pSfx');if(mb)mb.textContent='Music: '+(on?'On':'Off');if(sb)sb.textContent='Sound: '+(on?'On':'Off');if(on){Music.unlock();if(state==='title')Music.title('splash')}tellSound()}
+addEventListener('message',function(e){var d=String(e.data||'');if(d==='backhalls:sound:on')setSound(true);else if(d==='backhalls:sound:off')setSound(false);else if(d==='backhalls:sound:ask')tellSound()});
 splash();
+try{Music.unlock();Music.title('splash')}catch(x){}
+tellSound();
 fit();addEventListener('resize',fit);loadLevel(0);hud();requestAnimationFrame(step);
 if(location.hash==='#debug')window.__g={get P(){return P},get ents(){return ents},get doors(){return doors},use:use,grab:grab,get stamina(){return stamina},get pins(){return pins},get gear(){return gear},get map(){return map},get pinning(){return pinning},get state(){return state},get level(){return level},get hp(){return hp},get boss(){return boss},get bossDone(){return bossDone},cheat:function(){gear=GEAR_TOTAL;hud()},spawnBoss:function(){state='play';spawnBoss()},hurt:hurt,win:win};
 })();
