@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutscene 1 Training in My Sleep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* VOICE: late-night 80s game intro
+   IDEA: the cutscene screen of an old cabinet
+   PICTURE: the pixel scene itself, full width
+   COLOUR and TYPE: night blues, Suplay red pads, one buzzing light; Press Start 2P
+   LAYOUT: screen on top, controls under it */
+:root{color-scheme:dark;--red:#ff1d25}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#07070c;color:#f4f4f4;font:12px/1.8 "Press Start 2P",monospace;overflow-x:clip}
+.wrap{max-width:960px;margin:0 auto;padding:clamp(14px,3vw,32px) max(3vw,12px)}
+h1{font-size:clamp(14px,3vw,22px);font-weight:400;margin:0 0 4px}
+h1 b{color:var(--red);font-weight:400}
+.sub{color:#8a8a96;font-size:10px;margin:0 0 14px}
+.screen{border:4px solid #000;box-shadow:0 0 0 4px var(--red);background:#000;position:relative}
+canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{font:inherit;font-size:11px;padding:14px 16px;min-height:44px;cursor:pointer;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red)}
+button.on{background:var(--red);color:#fff}
+button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}
+.note{color:#8a8a96;font-size:10px;margin-top:16px}
+body.embed .wrap{max-width:none;padding:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#000}
+body.embed h1,body.embed .sub,body.embed .row,body.embed .note{display:none}
+body.embed .screen{border:0;box-shadow:none;width:min(100vw,calc(100vh * 16 / 9))}
+body.embed .skip{position:fixed;right:12px;bottom:10px;color:#777;font-size:9px}
+</style></head><body>
+<div class="wrap">
+<h1>Cutscene 1: <b>Training in My Sleep</b></h1>
+<p class="sub">Plays before Floor 1. About 30 seconds.</p>
+<div class="screen"><canvas id="c" width="320" height="180"></canvas></div>
+<div class="row"><button id="play">&#9654; PLAY</button><button id="gBoy" class="on">BOY</button><button id="gGirl">GIRL</button></div>
+<p class="note">Line is your wording. Tap Play for sound. In the game, tap or press any key to skip.</p>
+</div>
+<script>
+{
+const W=320,H=180,cv=document.getElementById('c'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+const img=s=>{const i=new Image();i.src=s;return i};
+const KID={boy:img('kid-boy.png'),girl:img('kid-girl.png')},BROOM={boy:img('broom-boy.png'),girl:img('broom-girl.png')},ENEMY=img('enemy-r.png');
+const KF={girl:{w:96,h:72,sweep:[0,1,2,3,4,5,6,7],setd:[8,9,10,11],stand:11,down:[12,13,14,15,16,17],sleep:[20,21],close:[18,19],clean:22,bx:-4,head:26},boy:{w:96,h:72,sweep:[0,1,2,3,4,5,6,7],setd:[8,9,10,11],stand:11,down:[12,13,14,15,16,17],sleep:[20,21],close:[18,19],clean:22,bx:-4,head:26}};
+let gender='boy',t0=null,playing=false,last=-1;
+const LINE=['What an extremely long day of','training, a full eight hours.','Maybe I\'ll just get a little','shut-eye.'];
+const TL={title:[0,2.6],sweep:[2.6,9],talk:[9,16],lie:[16,17.8],z:[17.8,21.5],flick:[21.5,23.5],come:[23.5,29.5],end:[29.5,31]};
+
+/* ---- room, drawn once ---- */
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;{
+ const g=bg.getContext('2d'),R=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(a,b,w,h)};
+ R('#3a3d44',0,0,W,30);R('#2c2f35',0,28,W,2);
+ for(let i=0;i<3;i++){R('#1d1f24',58+i*86,10,52,6);R('#c9d2dc',60+i*86,12,48,2)}
+ R('#6d727b',0,30,W,52);
+ for(let y=30;y<82;y+=8){R('#5b6068',0,y,W,1);for(let xx=(y/8)%2?0:12;xx<W;xx+=24)R('#5b6068',xx,y,1,8)}
+ R('#4a2a20',236,38,30,18);R('#2b1712',238,40,26,14);for(let i=0;i<4;i++)R('#7a5a40',240+i*6,42,3,10);
+ R('#565a62',14,40,40,72);R('#0b0b10',18,44,32,68);R('#15151c',22,48,24,64);
+ R('#ff1d25',0,82,W,30);for(let xx=0;xx<W;xx+=32){R('#b5121a',xx,82,2,30)}R('#ff6a70',0,82,W,2);R('#8e1016',0,108,W,4);
+ R('#14161c',14,82,40,30);R('#0b0b10',18,82,32,30);
+ R('#16171c',0,112,W,68);for(let y=118;y<H;y+=10)R('#1b1c22',0,y,W,1);
+ g.strokeStyle='#e8e8e8';g.lineWidth=2;g.beginPath();g.ellipse(160,146,118,24,0,0,7);g.stroke();
+ g.beginPath();g.ellipse(160,146,16,4,0,0,7);g.stroke();
+ g.strokeStyle='#cfcfcf';g.lineWidth=1;g.beginPath();g.ellipse(160,146,150,32,0,Math.PI*1.05,Math.PI*1.95);g.stroke();
+ R('#ff1d25',150,145,6,2);R('#3fbf5a',164,145,6,2);
+ R('#3a3a40',272,104,40,10);R('#4a4a52',274,100,36,4);
+}
+/* ---- helpers ---- */
+const ease=(a,b,p)=>a+(b-a)*Math.max(0,Math.min(1,p));
+function kid(px,py,frame){const im=KID[gender],F=KF[gender];if(!im.complete||!im.naturalWidth)return;
+ x.drawImage(im,frame*F.w,0,F.w,F.h,(px-F.w/2)|0,(py-F.h)|0,F.w,F.h)}
+function broom(px,py,sw,down){x.fillStyle='#d8a05a';if(down){x.fillRect(px-22,py-3,30,2);x.fillStyle='#1d1d22';x.fillRect(px-30,py-6,9,6);return}
+ for(let i=0;i<40;i++)x.fillRect((px+12-i*.5+sw*i/40)|0,(py-48+i)|0,2,1);x.fillStyle='#3a3a44';x.fillRect((px-8+sw-6)|0,py-10,18,6);x.fillStyle='#b0b0bc';x.fillRect((px-8+sw-6)|0,py-4,18,2)}
+function text(lines,chars,y){let n=chars;x.fillStyle='rgba(0,0,0,.82)';x.fillRect(8,y-4,W-16,lines.length*12+8);x.fillStyle='#fff';x.font='8px "Press Start 2P"';x.textBaseline='top';
+ lines.forEach((l,i)=>{if(n<=0)return;x.fillText(l.slice(0,n),16,y+i*12);n-=l.length})}
+function enemy(px,py,sc,f,a){if(!ENEMY.complete)return;x.globalAlpha=a;const s=64*sc;x.drawImage(ENEMY,f*64,0,64,64,(px-s/2)|0,(py-s)|0,s|0,s|0);x.globalAlpha=1}
+/* ---- audio ---- */
+let ac=null;function beep(f,d,v,type){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d+.02)}
+/* ---- frame ---- */
+function draw(t){
+ x.fillStyle='#000';x.fillRect(0,0,W,H);
+ if(t<TL.title[1]){const a=Math.min(1,t/.6,(TL.title[1]-t)/.5);x.globalAlpha=a;x.fillStyle='#ff1d25';x.font='8px "Press Start 2P"';x.textAlign='center';x.fillText('FLOOR 1',W/2,74);
+  x.fillStyle='#fff';x.font='12px "Press Start 2P"';x.fillText('TRAINING IN MY SLEEP',W/2,96);x.textAlign='left';x.globalAlpha=1;return}
+ x.drawImage(bg,0,0);
+ /* kid */
+ const F=KF[gender];let kx=150,ky=152,fr=F.stand;
+ if(t<TL.sweep[1]){fr=F.sweep[((t*8)|0)%8]}
+ else if(t<TL.lie[0]){const k=((t-TL.sweep[1])/.18)|0;fr=F.setd[Math.min(3,k)]}
+ else if(t>=TL.lie[0]&&t<TL.lie[0]+.55){fr=F.clean}
+ else if(t>=TL.lie[0]&&t<TL.z[0]){const p=(t-TL.lie[0]-.55)/(TL.lie[1]-TL.lie[0]-.55),k=Math.min(F.down.length-1,(p*F.down.length)|0);fr=F.down[k];kx=150-40*Math.min(1,p)}
+ else if(t>=TL.z[0]){kx=110;const k=((t-TL.z[0])/.35)|0;fr=k<2?F.close[k]:F.sleep[((t/0.8)|0)%2]}
+ /* light + night */
+ const fl=t>=TL.flick[0]&&t<TL.come[1]?(Math.sin(t*41)>.2||((t*9)|0)%3===0?0:1):1;
+ const dark=t>=TL.come[0]?.78:.6;
+ x.fillStyle='rgba(8,12,34,'+(fl?dark:.9)+')';x.fillRect(0,0,W,H);
+ if(fl){x.globalCompositeOperation='lighter';x.fillStyle='rgba(120,140,170,.10)';x.beginPath();x.moveTo(146,14);x.lineTo(194,14);x.lineTo(236,150);x.lineTo(104,150);x.fill();
+  x.fillStyle='rgba(220,235,255,.9)';x.fillRect(146,12,48,2);x.globalCompositeOperation='source-over'}
+ x.globalAlpha=fl?1:.45;
+/* broom: tips over before the kid lies down, then rests on the mat */
+ if(t>=TL.lie[0]){const B=BROOM[gender];if(B.complete&&B.naturalWidth){const bw=B.naturalWidth,bh=B.naturalHeight;
+  const q=Math.min(1,(t-TL.lie[0])/.5),ang=q*q*Math.PI/2,bounce=q>=1?Math.max(0,Math.sin((t-TL.lie[0]-.5)*18))*Math.max(0,1-(t-TL.lie[0]-.5)*3)*2:0;
+  const px=(150+F.bx+bw/2+12*q)|0,py=ky-bounce;x.save();x.translate(px,py);x.rotate(ang);x.drawImage(B,-bw,-bh);x.restore()}}
+ kid(kx,ky,fr);x.globalAlpha=1;
+ /* hallway glow + wrestlers */
+ if(t>=TL.come[0]){const p=(t-TL.come[0])/(TL.come[1]-TL.come[0]);x.globalCompositeOperation='lighter';x.fillStyle='rgba(255,40,50,'+(.25+.15*Math.sin(t*6))+')';x.fillRect(18,44,32,68);x.globalCompositeOperation='source-over';
+  [[0,0],[.18,-14],[.34,14]].forEach(([d,off],i)=>{const q=Math.max(0,Math.min(1,(p-d)/.7));if(q<=0)return;
+   const ex=ease(34,[40,96,236][i],q),ey=ease(112,[138,154,146][i],q),sc=ease(.55,1.05,q);enemy(ex,ey,sc,3+(((t*6)|0)+i)%4,Math.min(1,q*3))})}
+ /* Z's */
+ if(t>=TL.z[0]&&t<TL.come[1]){for(let i=0;i<3;i++){const q=((t-TL.z[0])*.45+i/3)%1;x.globalAlpha=1-q;x.fillStyle='#fff';x.font=(8+i*2)+'px "Press Start 2P"';x.fillText('Z',(110+F.head+q*18+i*6)|0,(128-q*44)|0)}x.globalAlpha=1}
+ /* dialogue */
+ if(t>=TL.talk[0]&&t<TL.lie[0]+.8){const n=Math.floor((t-TL.talk[0])*22);text(LINE,n,8);const tot=LINE.join('').length;if(n!==last&&n<=tot){last=n;if(n%2===0)beep(880+((n*37)%5)*40,.03,.04)}}
+ if(t>=TL.flick[0]&&t<TL.flick[1]&&((t*9)|0)%3===0)beep(110,.05,.03,'sawtooth');
+ /* end */
+ if(t>=TL.end[0]){const a=Math.min(1,(t-TL.end[0])/.6);x.fillStyle='rgba(255,255,255,'+a+')';x.fillRect(0,0,W,H);
+  x.globalAlpha=a;x.fillStyle='#ff1d25';x.font='12px "Press Start 2P"';x.textAlign='center';x.fillText('FLOOR 1',W/2,94);x.textAlign='left';x.globalAlpha=1}
+}
+function loop(ts){if(!playing)return;if(t0===null)t0=ts;const t=(ts-t0)/1000;draw(Math.min(t,TL.end[1]));if(t<TL.end[1]+.2)requestAnimationFrame(loop);else{playing=false;document.getElementById('play').innerHTML='&#8635; REPLAY'}}
+document.getElementById('play').onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}t0=null;last=-1;playing=true;requestAnimationFrame(loop)};
+const gb=document.getElementById('gBoy'),gg=document.getElementById('gGirl');
+gb.onclick=()=>{gender='boy';gb.classList.add('on');gg.classList.remove('on');if(!playing)draw(12)};
+gg.onclick=()=>{gender='girl';gg.classList.add('on');gb.classList.remove('on');if(!playing)draw(12)};
+document.fonts&&document.fonts.load('8px "Press Start 2P"').then(()=>draw(12));
+window.addEventListener('load',()=>draw(12));
+window.__draw=draw;
+const Q=new URLSearchParams(location.search);
+if(Q.get('embed')){document.body.classList.add('embed');if(Q.get('g')==='girl')gender='girl';
+  const sk=document.createElement('div');sk.className='skip';sk.textContent='TAP TO SKIP';document.body.appendChild(sk);
+  let fin=false;const done=()=>{if(fin)return;fin=true;try{parent.postMessage('cut-done','*')}catch(e){}};
+  const go=()=>{t0=null;last=-1;playing=true;requestAnimationFrame(function L(ts){if(!playing)return;if(t0===null)t0=ts;const t=(ts-t0)/1000;draw(Math.min(t,TL.end[1]));if(t<TL.end[1]+.3)requestAnimationFrame(L);else{playing=false;done()}})};
+  addEventListener('pointerdown',done);addEventListener('keydown',done);
+  (document.fonts?document.fonts.load('8px "Press Start 2P"'):Promise.resolve()).then(go,go);
+}
+}
+</script>
+</body></html>
