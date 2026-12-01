@@ -82,6 +82,43 @@
   .hint{font-size:12px;color:var(--muted);margin:0}
   .note{margin-top:14px;font-size:12px;color:var(--muted)}
   @media (max-width:700px){.board{grid-template-columns:repeat(5,85vw)}}
+  /* who's looking + approvals */
+  .topr{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .me{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+  .me select{border:1.5px solid var(--line);border-radius:99px;padding:8px 40px 8px 12px;min-height:40px;background-color:#fff;color:var(--ink);font-size:13px;text-transform:none;letter-spacing:0}
+  .me.need select{border-color:var(--red);outline:2px solid var(--red)}
+  .pill.appr{border-color:#e0a100}
+  .pill.appr.on{background:#e0a100;border-color:#e0a100;color:#fff}
+  .pill.appr b{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:#e0a100;color:#fff;font-size:11px}
+  .pill.appr.on b{background:#fff;color:#e0a100}
+  .queue{display:flex;flex-direction:column;gap:10px;max-width:900px}
+  .qrow{border:1.5px solid var(--line);border-left:5px solid #e0a100;border-radius:8px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:10px}
+  .qrow .ttl{font-weight:700;font-size:16px;background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink)}
+  .qrow .ttl:hover{text-decoration:underline}
+  .qmeta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--muted)}
+  .chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;border:1.5px solid var(--line);border-radius:99px;padding:3px 10px}
+  .chk.yes{border-color:#2e9b55;color:#2e9b55;font-weight:700}
+  .qact{display:flex;flex-wrap:wrap;gap:8px}
+  .qact .btn{min-height:40px;padding:8px 14px;font-size:12px}
+  .btn.ok{background:#2e9b55;border-color:#2e9b55;color:#fff}
+  .btn.ok:hover{background:#25804a;border-color:#25804a}
+  .last{font-size:13px;color:var(--ink);background:var(--soft);border-radius:6px;padding:8px 10px}
+  .last b{font-weight:700}
+  .apbox{border:1.5px solid var(--ink);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .apbox h3,.cbox h3{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  .aprow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .aprow .lbl{font-size:12px;color:var(--muted);margin-right:4px}
+  .aprow button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:13px}
+  .aprow button.on{border-color:var(--ink);background:var(--ink);color:#fff}
+  .apstate{font-size:13px}
+  .cbox{display:flex;flex-direction:column;gap:10px}
+  .cm{border-left:3px solid var(--line);padding:4px 0 4px 10px;font-size:13px}
+  .cm.changes{border-left-color:var(--red)}.cm.ok{border-left-color:#2e9b55}.cm.sent{border-left-color:#e0a100}
+  .cm .who{font-size:11px;color:var(--muted);margin-bottom:2px}
+  .cbox textarea,.qrow textarea{border:1.5px solid var(--line);border-radius:6px;padding:10px;min-height:70px;width:100%;color:var(--ink)}
+  .cbox textarea:focus,.qrow textarea:focus{outline:2px solid var(--red);border-color:var(--red)}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:6px;font-size:13px;z-index:20;display:none}
+  .toast.on{display:block}
   select,select.btn{-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='20' viewBox='0 0 14 20'%3E%3Ctext x='7' y='15' text-anchor='middle' font-family='Menlo,Consolas,monospace' font-size='16' fill='%23111111'%3E%E2%86%93%3C/text%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:14px 20px;padding-right:46px}
   select::-ms-expand{display:none}
 </style>
@@ -93,13 +130,14 @@
       <h1><i class="mark" aria-hidden="true"></i>Strategy</h1>
       <div class="sub mono">Every project in the works · Lead owns it · Corner backs it up</div>
     </div>
-    <button class="btn red mono" id="newBtn">+ New play</button>
+    <div class="topr"><label class="me mono" id="meWrap">You are <select id="meSel" aria-label="Who is using the dashboard"></select></label><button class="btn red mono" id="newBtn">+ New play</button></div>
   </div>
 
   <div class="filters" id="filters">
     <div id="projPills" style="display:flex;flex-wrap:wrap;gap:8px"></div>
     <span class="spacer"></span>
     <select id="whoSel" aria-label="Filter by person"></select>
+    <button class="pill appr" id="apprBtn" type="button">Approvals<b id="apprCount">0</b></button>
     <button class="pill open" id="openOnly">Open only</button>
     <span class="count" id="count"></span>
   </div>
@@ -108,6 +146,7 @@
   <div class="note" id="note"></div>
 </div>
 
+<div class="toast" id="toast" role="status"></div>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="ptitle">
   <div class="dhead">
@@ -119,7 +158,7 @@
       <p class="hint mono" style="margin-bottom:8px">Status</p>
       <div class="steps" id="steps"></div>
     </div>
-    <button class="btn red mono approve" id="approveBtn" type="button">Approve → Done</button>
+    <div class="apbox" id="apBox"></div>
     <form id="form">
       <label class="full">Play<input name="title" required></label>
       <div class="full"><p class="hint" style="margin-bottom:6px">Tags (tap to add or remove, pick as many as you like)</p><div class="corner" id="tagBox"></div></div>
@@ -131,6 +170,7 @@
       <button class="btn red mono full" type="submit">Save</button>
       <button class="btn mono full" type="button" id="removeBtn">Remove play</button>
     </form>
+    <div class="cbox" id="cBox"></div>
   </div>
 </aside>
 
@@ -182,20 +222,23 @@
   ];
   SEED.forEach(function(p,i){p.id='p'+(i+1)});
 
-  // ---------- shared Google Sheet sync (whole board, last save wins) ----------
-  var SYNC_URL='https://script.google.com/macros/s/AKfycbwY13RdgnES5r9QLyrGDzKaA2G-iGcWfPHvKt59vq14Ck75VSOkjYMmBIEQtPvSy-vSsA/exec',SYNC_KEY='suplay-backhalls',syncT=null;
+  // ---------- shared Google Sheet sync (item by item, so two people saving at once don't overwrite each other) ----------
+  var SYNC_URL='https://script.google.com/macros/s/AKfycbwY13RdgnES5r9QLyrGDzKaA2G-iGcWfPHvKt59vq14Ck75VSOkjYMmBIEQtPvSy-vSsA/exec',SYNC_KEY='suplay-backhalls';
   function syncGet(name){return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name='+name).then(function(r){return r.json()})}
-  function syncSet(name,data){clearTimeout(syncT);syncT=setTimeout(function(){
-    fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'board',name:name,data:JSON.stringify(data)})}).catch(function(){})},400)}
+  var pend={},pendDel=[],syncT=null;
+  function flush(){var items=Object.keys(pend).map(function(k){return pend[k]}),del=pendDel.slice();pend={};pendDel=[];
+    fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'merge',name:'plays',items:items,deleted:del})})
+      .then(function(r){return r.json()}).then(function(d){if(d&&d.ok&&d.data&&!Object.keys(pend).length){plays=migrate(JSON.parse(d.data));store();render();refreshOpen()}}).catch(function(){})}
   var KEY='suplay-plays-v2';
-  function migrate(list){return list.map(function(p){if(!p.tags){p.tags=p.project?[RENAME[p.project]||p.project]:[];delete p.project}if(p.status==='Idea')p.status='Concept';return p})}
-  function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem('suplay-plays-v1');return r?migrate(JSON.parse(r)):JSON.parse(JSON.stringify(SEED))}catch(e){return JSON.parse(JSON.stringify(SEED))}}
+  function hid(t){var h=0;t=String(t||'');for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return 'p'+(h>>>0).toString(36)}
+  function migrate(list){return list.map(function(p){if(!p.tags){p.tags=p.project?[RENAME[p.project]||p.project]:[];delete p.project}if(p.status==='Idea')p.status='Concept';
+    if(!p.id)p.id=hid(p.title);if(!p.approvers)p.approvers=['Jona','Shayne'];if(!p.need)p.need=p.approvers.length;if(!p.approvals)p.approvals=[];if(!p.comments)p.comments=[];if(p.round==null)p.round=0;if(!p.corner)p.corner=[];return p})}
+  function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem('suplay-plays-v1');return r?migrate(JSON.parse(r)):migrate(JSON.parse(JSON.stringify(SEED)))}catch(e){return migrate(JSON.parse(JSON.stringify(SEED)))}}
   var plays=load();
-  function save(action,p){
-    try{localStorage.setItem(KEY,JSON.stringify(plays))}catch(e){}
-    syncSet('plays',plays);
-  }
-  function pull(){syncGet('plays').then(function(d){if(!d.ok)return;if(d.data){plays=migrate(JSON.parse(d.data));try{localStorage.setItem(KEY,JSON.stringify(plays))}catch(e){}render()}else{syncSet('plays',plays)}}).catch(function(){})}
+  function store(){try{localStorage.setItem(KEY,JSON.stringify(plays))}catch(e){}}
+  function save(p,deleted){if(p){p.u=Date.now();pend[p.id]=p}if(deleted)pendDel.push(deleted);store();clearTimeout(syncT);syncT=setTimeout(flush,400)}
+  function pull(){syncGet('plays').then(function(d){if(!d.ok)return;if(d.data){if(Object.keys(pend).length)return;plays=migrate(JSON.parse(d.data));store();render();refreshOpen()}
+    else{plays.forEach(function(p){pend[p.id]=p});flush()}}).catch(function(){})}
   pull();document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
 
   var fProj='All',fWho='All',openOnly=false,current=null,lastFocus=null;
@@ -204,6 +247,83 @@
   function initials(n){var f=PEOPLE.find(function(p){return p[0]===n});return f?f[1]:n.slice(0,2).toUpperCase()}
   function label(n){return ROLE[n]?n+' ('+ROLE[n]+')':n}
 
+  // ---------- who's looking ----------
+  var ME='';try{ME=localStorage.getItem('suplay-me')||''}catch(e){}
+  var meSel=document.getElementById('meSel'),meWrap=document.getElementById('meWrap');
+  [['','Pick your name']].concat(PEOPLE.map(function(p){return [p[0],p[0]]})).forEach(function(o){var op=el('option','',o[1]);op.value=o[0];meSel.appendChild(op)});
+  meSel.value=ME;meSel.onchange=function(){ME=meSel.value;try{localStorage.setItem('suplay-me',ME)}catch(e){}meWrap.classList.remove('need');render();refreshOpen()};
+  var toastT;function toast(t){var x=document.getElementById('toast');x.textContent=t;x.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){x.classList.remove('on')},2600)}
+  function needMe(){if(ME)return true;meWrap.classList.add('need');toast('Pick your name at the top first.');meSel.focus();return false}
+  // ---------- approvals ----------
+  function now(){return Date.now()}
+  function cid(){return 'c'+now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function got(p){return p.approvals.filter(function(a){return (a.round||0)===p.round})}
+  function needN(p){return Math.min(p.need||p.approvers.length,p.approvers.length)||1}
+  function comment(p,text,kind){p.comments.push({id:cid(),by:ME,at:now(),text:text,kind:kind||''})}
+  function sendForApproval(p){if(!needMe())return;if(!p.approvers.length){toast('Pick at least one approver.');return}
+    p.status='Review';p.round=(p.round||0)+1;p.approvals=[];comment(p,'Ready for approval.','sent');save(p);render();refreshOpen();toast('Sent for approval.')}
+  function approve(p){if(!needMe())return;if(p.approvers.indexOf(ME)<0){toast('You aren\u2019t an approver on this one.');return}
+    if(got(p).some(function(a){return a.by===ME}))return;
+    p.approvals.push({by:ME,at:now(),round:p.round});comment(p,'Approved.','ok');
+    if(got(p).length>=needN(p)){p.status='Done';p.approvedAt=now();toast('Approved. It\u2019s done.')}else toast('Approved. Waiting on '+(needN(p)-got(p).length)+' more.');
+    save(p);render();refreshOpen()}
+  function requestChanges(p,text){if(!needMe())return;text=(text||'').trim();if(!text){toast('Add a comment saying what needs to change.');return}
+    comment(p,text,'changes');p.status='In progress';p.round=(p.round||0)+1;p.approvals=[];save(p);render();refreshOpen();toast('Sent back with your notes.')}
+  function addComment(p,text){if(!needMe())return;text=(text||'').trim();if(!text)return;comment(p,text,'');save(p);render();refreshOpen()}
+  function fmt(t){var d=new Date(t);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+  function chips(p){var w=el('span','');var g=got(p).map(function(a){return a.by});p.approvers.forEach(function(n){var y=g.indexOf(n)>=0;var c=el('span','chk'+(y?' yes':''),(y?'\u2713 ':'\u2026 ')+n);w.appendChild(c);w.appendChild(document.createTextNode(' '))});return w}
+  function progress(p){return got(p).length+' of '+needN(p)+' approved'+(needN(p)<p.approvers.length?' (needs '+needN(p)+')':'')}
+  // approvals queue
+  var apprMode=false,apprBtn=document.getElementById('apprBtn');
+  apprBtn.onclick=function(){apprMode=!apprMode;apprBtn.classList.toggle('on',apprMode);render()};
+  function renderQueue(b){
+    var list=plays.filter(function(p){return !p.x&&p.status==='Review'});
+    list.sort(function(a,c){var am=a.approvers.indexOf(ME)>=0&&!got(a).some(function(x){return x.by===ME}),cm=c.approvers.indexOf(ME)>=0&&!got(c).some(function(x){return x.by===ME});return (cm?1:0)-(am?1:0)});
+    var q=el('div','queue');
+    if(!list.length)q.appendChild(el('div','empty','Nothing waiting on approval.'));
+    list.forEach(function(p){
+      var row=el('article','qrow');
+      row.appendChild(el('div','proj mono',p.tags.join(' \u00b7 ')||'No tags'));
+      row.appendChild(btn('ttl',p.title,function(){openPlay(p)}));
+      var m=el('div','qmeta');m.appendChild(el('span','',(p.lead?'Lead: '+p.lead:'No lead')+' \u00b7 '+progress(p)));m.appendChild(chips(p));row.appendChild(m);
+      var last=p.comments.filter(function(c){return c.kind!=='ok'&&c.kind!=='sent'}).slice(-1)[0];
+      if(last){var l=el('div','last');l.appendChild(el('b','',last.by+': '));l.appendChild(document.createTextNode(last.text));row.appendChild(l)}
+      if(p.link){var a=el('a','btn mono','Open the work \u2197');a.href=p.link;a.target='_blank';a.rel='noopener';a.style.alignSelf='flex-start';a.style.minHeight='40px';a.style.fontSize='12px';row.appendChild(a)}
+      var act=el('div','qact'),ta=el('textarea','');ta.placeholder='Comment, or say what needs to change';ta.style.display='none';
+      var mine=p.approvers.indexOf(ME)>=0&&!got(p).some(function(x){return x.by===ME});
+      if(mine)act.appendChild(btn('btn ok mono','\u2713 Approve',function(){approve(p)}));
+      act.appendChild(btn('btn mono','Comment',function(){if(ta.style.display==='none'){ta.style.display='';ta.focus();post.style.display='';chg.style.display=''}else addComment(p,ta.value)}));
+      var post=btn('btn red mono','Post comment',function(){addComment(p,ta.value)});post.style.display='none';
+      var chg=btn('btn mono','Request changes',function(){requestChanges(p,ta.value)});chg.style.display='none';
+      act.appendChild(post);act.appendChild(chg);
+      row.appendChild(ta);row.appendChild(act);q.appendChild(row)});
+    b.appendChild(q);
+  }
+  // drawer: approval box + comments
+  function drawAp(){var box=document.getElementById('apBox'),cb=document.getElementById('cBox');box.innerHTML='';cb.innerHTML='';
+    if(!current){box.style.display='none';cb.style.display='none';return}box.style.display='';cb.style.display='';var p=current;
+    box.appendChild(el('h3','mono','Approval'));
+    var r1=el('div','aprow');r1.appendChild(el('span','lbl','Approvers'));
+    PEOPLE.forEach(function(x){var n=x[0],on=p.approvers.indexOf(n)>=0;var b=btn(on?'on':'',n,function(){if(on)p.approvers=p.approvers.filter(function(y){return y!==n});else p.approvers.push(n);if(p.need>p.approvers.length)p.need=p.approvers.length;save(p);drawAp()});b.setAttribute('aria-pressed',on);r1.appendChild(b)});
+    box.appendChild(r1);
+    if(p.approvers.length>1){var r2=el('div','aprow');r2.appendChild(el('span','lbl','How many need to approve'));
+      for(var k=1;k<=p.approvers.length;k++)(function(k){var on=needN(p)===k;var b=btn(on?'on':'',k===p.approvers.length?'All '+k:String(k),function(){p.need=k;save(p);drawAp()});b.setAttribute('aria-pressed',on);r2.appendChild(b)})(k);
+      box.appendChild(r2)}
+    var st=el('div','apstate');
+    if(p.status==='Review'){st.appendChild(el('div','',progress(p)));st.appendChild(chips(p));box.appendChild(st);
+      var a=el('div','qact');var mine=p.approvers.indexOf(ME)>=0&&!got(p).some(function(x){return x.by===ME});
+      if(mine)a.appendChild(btn('btn ok mono','\u2713 Approve',function(){approve(p)}));
+      a.appendChild(btn('btn mono','Request changes',function(){var t=document.getElementById('cText');if(!t.value.trim()){t.focus();toast('Write what needs to change in the comment box, then press Request changes.');return}requestChanges(p,t.value)}));
+      box.appendChild(a)}
+    else if(p.status==='Done'){var ok=got(p);st.textContent=ok.length?'Approved by '+ok.map(function(a){return a.by}).join(' and ')+(p.approvedAt?' \u00b7 '+fmt(p.approvedAt):''):'Marked done.';box.appendChild(st)}
+    else{box.appendChild(btn('btn red mono','Ready for approval',function(){sendForApproval(p)}))}
+    cb.appendChild(el('h3','mono','Comments'+(p.comments.length?' ('+p.comments.length+')':'')));
+    p.comments.forEach(function(c){var d=el('div','cm '+(c.kind||''));d.appendChild(el('div','who mono',(c.by||'Someone')+' \u00b7 '+fmt(c.at)));d.appendChild(el('div','',c.text));cb.appendChild(d)});
+    var t=el('textarea','');t.id='cText';t.placeholder='Leave a comment';cb.appendChild(t);
+    cb.appendChild(btn('btn red mono','Post comment',function(){addComment(p,t.value)}));
+  }
+  var lastStatus=null;
+  function refreshOpen(){if(current){var f=plays.find(function(x){return x.id===current.id})||current;current=f;if(f.status!==lastStatus){lastStatus=f.status;draftStatus=f.status;drawSteps()}drawAp()}}
   // filters
   var pp=document.getElementById('projPills');
   ['All'].concat(TAGS).forEach(function(n){var b=btn('pill'+(n==='All'?' on':''),n,function(){fProj=n;Array.prototype.forEach.call(pp.children,function(x){x.classList.toggle('on',x.textContent===n)});render()});pp.appendChild(b)});
@@ -220,16 +340,18 @@
   }
   function render(){
     var b=document.getElementById('board');b.innerHTML='';var shown=0,open=0;
+    var waiting=plays.filter(function(p){return !p.x&&p.status==='Review'}).length;document.getElementById('apprCount').textContent=waiting;
+    b.style.display=apprMode?'block':'';if(apprMode){renderQueue(b);document.getElementById('count').textContent=waiting+' waiting';return}
     STATUSES.forEach(function(st){
       var col=el('section','col');col.setAttribute('aria-label',st);
-      var list=plays.filter(function(p){return p.status===st&&visible(p)});
-      var hd=el('div','colhd');hd.appendChild(el('b','mono',st));hd.appendChild(el('span','',String(list.length)));col.appendChild(hd);
+      var list=plays.filter(function(p){return !p.x&&p.status===st&&visible(p)});
+      var hd=el('div','colhd');hd.appendChild(el('b','mono',st==='Review'?'Ready for approval':st));hd.appendChild(el('span','',String(list.length)));col.appendChild(hd);
       if(!list.length)col.appendChild(el('div','empty','Nothing here'));
       list.forEach(function(p){
         shown++;if(!p.lead)open++;
         var c=btn('card','',function(){openPlay(p)});c.setAttribute('data-st',{'Concept':'concept','Up next':'next','In progress':'progress','Review':'review','Done':'done'}[st]);
         if(st==='In progress'){var t=el('span','st mono');t.appendChild(el('i',''));t.appendChild(document.createTextNode('In play'));c.appendChild(t)}
-        if(st==='Review'){c.appendChild(el('span','st mono','\u25d0 Review'))}
+        if(st==='Review'){c.appendChild(el('span','st mono','\u25d0 '+got(p).length+' of '+needN(p)+' approved'))}
         if(st==='Done'){c.appendChild(el('span','st mono','\u2713 Done'))}
         c.appendChild(el('div','proj mono',p.tags.join(' · ')||'No tags'));
         c.appendChild(el('div','ttl',p.title));
@@ -253,7 +375,7 @@
   [['','Open (no lead yet)']].concat(PEOPLE.map(function(p){return [p[0],label(p[0])]})).forEach(function(o){var op=el('option','',o[1]);op.value=o[0];leadSel.appendChild(op)});
   var draftCorner=[],draftTags=[],draftStatus='Up next';
   function drawTags(){var c=document.getElementById('tagBox');c.innerHTML='';TAGS.forEach(function(n){var on=draftTags.indexOf(n)!==-1;var b=btn(on?'on':'',n,function(){if(on)draftTags=draftTags.filter(function(x){return x!==n});else draftTags.push(n);drawTags()});b.setAttribute('aria-pressed',on);c.appendChild(b)})}
-  function drawSteps(){var s=document.getElementById('steps');s.innerHTML='';STATUSES.forEach(function(st){var b=btn(st===draftStatus?'on':'',st,function(){draftStatus=st;drawSteps()});b.setAttribute('aria-pressed',st===draftStatus);s.appendChild(b)});document.getElementById('approveBtn').style.display=(current&&current.status==='Review')?'':'none'}
+  function drawSteps(){var s=document.getElementById('steps');s.innerHTML='';STATUSES.forEach(function(st){var b=btn(st===draftStatus?'on':'',st==='Review'?'Ready for approval':st,function(){draftStatus=st;drawSteps()});b.setAttribute('aria-pressed',st===draftStatus);s.appendChild(b)})}
   function drawCorner(){var c=document.getElementById('corner');c.innerHTML='';PEOPLE.forEach(function(p){var n=p[0];var on=draftCorner.indexOf(n)!==-1;var b=btn(on?'on':'',label(n),function(){if(on)draftCorner=draftCorner.filter(function(x){return x!==n});else draftCorner.push(n);drawCorner()});b.setAttribute('aria-pressed',on);c.appendChild(b)})}
   function openPlay(p){
     lastFocus=document.activeElement;current=p;
@@ -263,7 +385,7 @@
     form.date.value=p?p.date:'';form.link.value=p?p.link:'';form.notes.value=p?p.notes:'';
     draftCorner=p?p.corner.slice():[];draftStatus=p?p.status:'Up next';
     document.getElementById('removeBtn').style.display=p?'':'none';
-    drawSteps();drawCorner();drawTags();
+    lastStatus=p?p.status:null;drawSteps();drawCorner();drawTags();drawAp();
     drawer.classList.add('on');scrim.classList.add('on');drawer.setAttribute('aria-hidden','false');
     if(!p)setTimeout(function(){form.title.focus()},260);
   }
@@ -272,12 +394,11 @@
     e.preventDefault();
     var data={title:form.title.value.trim(),tags:draftTags.slice(),lead:leadSel.value,corner:draftCorner.filter(function(n){return n!==leadSel.value}),date:form.date.value,link:form.link.value.trim(),notes:form.notes.value.trim(),status:draftStatus};
     if(!data.title)return;
-    if(current){Object.assign(current,data);save('updatePlay',current)}
-    else{data.id='p'+Date.now().toString(36);plays.push(data);save('addPlay',data)}
+    if(current){var wasReview=current.status==='Review';Object.assign(current,data);if(data.status==='Review'&&!wasReview){current.round=(current.round||0)+1;current.approvals=[];if(ME)comment(current,'Ready for approval.','sent')}save(current)}
+    else{data.id='p'+Date.now().toString(36);data.approvers=['Jona','Shayne'];data.need=2;data.approvals=[];data.comments=[];data.round=data.status==='Review'?1:0;plays.push(data);save(data)}
     render();close();
   };
-  document.getElementById('approveBtn').onclick=function(){if(!current)return;current.status='Done';save('updatePlay',current);render();close()};
-  document.getElementById('removeBtn').onclick=function(){if(!current)return;var id=current.id;plays=plays.filter(function(p){return p.id!==id});save('deletePlay',{id:id});render();close()};
+  document.getElementById('removeBtn').onclick=function(){if(!current)return;var id=current.id;current.x=true;save(null,id);plays=plays.filter(function(p){return p.id!==id});render();close()};
   document.getElementById('newBtn').onclick=function(){openPlay(null)};
   document.getElementById('close').onclick=close;scrim.onclick=close;
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&drawer.classList.contains('on'))close()});
