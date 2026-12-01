@@ -38,6 +38,15 @@
   .msg{border:1.5px dashed var(--muted);border-radius:10px;padding:22px;background:var(--soft);font-size:14px;line-height:1.6}
   .msg b{display:block;margin-bottom:6px}
   .skel{color:var(--line)}
+  .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+  .seg button{border:0;background:#fff;color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer;font:inherit;font-size:12px}
+  .seg button+button{border-left:1.5px solid var(--ink)}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .period{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+  .period h2{margin:0;font-size:20px;font-weight:800}
+  .period span{font-size:12px;color:var(--muted)}
+  .months{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
   @media (max-width:860px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}}
 </style>
 </head>
@@ -46,9 +55,9 @@
   <div class="top">
     <div>
       <h1><i class="mark" aria-hidden="true"></i>Scoreboard</h1>
-      <div class="sub mono" id="sub">Last 7 days from Shopify · Updated hourly</div>
+      <div class="sub mono" id="sub">Sales from Shopify · Updated hourly</div>
     </div>
-    <button class="btn mono" id="reload" type="button">Refresh</button>
+    <div class="ctl"><div class="seg mono" role="group" aria-label="View by"><button type="button" id="vDay" aria-pressed="true">Day</button><button type="button" id="vWeek" aria-pressed="false">Week</button></div><button class="btn mono" id="reload" type="button">Refresh</button></div>
   </div>
   <div id="body"><p class="muted">Loading the numbers…</p></div>
 </div>
@@ -57,36 +66,49 @@
   var SYNC_URL='https://script.google.com/macros/s/AKfycbwY13RdgnES5r9QLyrGDzKaA2G-iGcWfPHvKt59vq14Ck75VSOkjYMmBIEQtPvSy-vSsA/exec',SYNC_KEY='suplay-backhalls';
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function money(n,cur){try{return new Intl.NumberFormat('en-US',{style:'currency',currency:cur||'USD',maximumFractionDigits:n>=1000?0:2}).format(n)}catch(e){return '$'+Math.round(n)}}
-  function change(now,before){var c=el('div','chg mono');if(!before&&!now){c.className+=' flat';c.textContent='No sales either week';return c}
-    if(!before){c.className+=' up';c.textContent='▲ New this week';return c}
-    var p=Math.round((now-before)/before*100);c.className+=p>0?' up':p<0?' down':' flat';c.textContent=(p>0?'▲ +':p<0?'▼ ':'')+p+'% vs last week';return c}
+  function change(now,before,sfx){sfx=sfx||'vs last week';var c=el('div','chg mono');if(!before&&!now){c.className+=' flat';c.textContent='No sales yet either time';return c}
+    if(!before){c.className+=' up';c.textContent='\u25b2 Up from zero '+sfx;return c}
+    var p=Math.round((now-before)/before*100);c.className+=p>0?' up':p<0?' down':' flat';c.textContent=(p>0?'\u25b2 +':p<0?'\u25bc ':'')+p+'% '+sfx;return c}
   function ago(iso){var m=Math.round((Date.now()-new Date(iso).getTime())/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);return h+(h===1?' hour ago':' hours ago')}
   function tile(k,v,chg,cls){var t=el('div','tile'+(cls?' '+cls:''));t.appendChild(el('div','k mono',k));var vv=el('div','v',v);if(cls==='small')vv.className='v small';t.appendChild(vv);if(chg)t.appendChild(chg);return t}
+  var VIEW='day',BOARD=null;try{VIEW=localStorage.getItem('suplay-sb-view')||'day'}catch(e){}
+  function setView(v){VIEW=v;try{localStorage.setItem('suplay-sb-view',v)}catch(e){}document.getElementById('vDay').setAttribute('aria-pressed',v==='day');document.getElementById('vWeek').setAttribute('aria-pressed',v==='week');if(BOARD)render(BOARD)}
+  document.getElementById('vDay').onclick=function(){setView('day')};document.getElementById('vWeek').onclick=function(){setView('week')};
   function render(b){
-    var body=document.getElementById('body');body.innerHTML='';var w=b.week,l=b.lastWeek,m=b.month,cur=w.currency;
+    BOARD=b;var body=document.getElementById('body');body.innerHTML='';
+    if(!b.todayLabel){body.appendChild(el('p','muted','The scoreboard script needs the latest update. Paste the new Apps Script and run setupScoreboard again.'));return}
+    var day=VIEW==='day',cur=b.today.currency||b.month.currency;
+    var now=day?b.today:b.week,was=day?b.yesterdaySoFar:b.lastWeekSoFar,vs=day?'vs this time yesterday':'vs this point last week';
+    var per=el('div','period');per.appendChild(el('h2','',day?'Today · '+b.todayLabel:'Week '+b.weekNum+' · '+b.weekYear));
+    per.appendChild(el('span','mono',day?'Since midnight Pacific':b.weekLabel+' · Monday to Sunday'));body.appendChild(per);
+    function chg(a,c){return change(a,c,vs)}
     var tiles=el('div','tiles');
-    var t1=tile('Sales',money(w.sales,cur),change(w.sales,l.sales));t1.classList.add('main');tiles.appendChild(t1);
-    tiles.appendChild(tile('Orders',String(w.orders),change(w.orders,l.orders)));
-    tiles.appendChild(tile('Average order',money(w.avg,cur),change(w.avg,l.avg)));
-    var best=w.top[0];var bt=tile('Best seller',best?best.title:'—',null);bt.querySelector('.v').className='v small';
-    if(best)bt.appendChild(el('div','chg flat mono',best.units+(best.units===1?' sold':' sold')));tiles.appendChild(bt);
+    var t1=tile('Sales',money(now.sales,cur),chg(now.sales,was.sales));t1.classList.add('main');tiles.appendChild(t1);
+    tiles.appendChild(tile('Orders',String(now.orders),chg(now.orders,was.orders)));
+    tiles.appendChild(tile('Average order',money(now.avg,cur),chg(now.avg,was.avg)));
+    var best=now.top[0];var bt=tile('Best seller',best?best.title:'—',null);bt.querySelector('.v').className='v small';
+    if(best)bt.appendChild(el('div','chg flat mono',best.units+' sold'));tiles.appendChild(bt);
     body.appendChild(tiles);
+    var months=el('div','months');
+    function mbox(lbl,m,note){var x=el('div','box');x.appendChild(el('p','label mono',lbl));x.appendChild(el('div','big',money(m.sales,cur)));
+      x.appendChild(el('div','muted',m.orders+(m.orders===1?' order':' orders')+' · '+money(m.avg,cur)+' average'));if(note)x.appendChild(el('div','muted',note)).style.marginTop='6px';return x}
+    var mc=change(b.month.sales,b.prevMonthSoFar.sales,'vs '+b.prevMonthLabel+' at this point');
+    var m1=mbox(b.monthLabel+' so far',b.month,null);m1.appendChild(mc);mc.style.marginTop='6px';months.appendChild(m1);
+    months.appendChild(mbox(b.prevMonthLabel+' total',b.prevMonth,null));body.appendChild(months);
     var cols=el('div','cols');
-    var b1=el('div','box');b1.appendChild(el('p','label mono','Top sellers · last 7 days'));var rk=el('div','rank');
-    if(!w.top.length)rk.appendChild(el('div','muted','No sales yet this week.'));
-    w.top.forEach(function(x,i){var r=el('div','');var left=el('span','');left.appendChild(el('span','n',String(i+1)));left.appendChild(document.createTextNode(x.title));r.appendChild(left);r.appendChild(el('b','',x.units+' sold'));rk.appendChild(r)});
+    var b1=el('div','box');b1.appendChild(el('p','label mono','Top sellers · '+(day?'today':'week '+b.weekNum)));var rk=el('div','rank');
+    if(!now.top.length)rk.appendChild(el('div','muted',day?'No sales yet today.':'No sales yet this week.'));
+    now.top.forEach(function(x,i){var r=el('div','');var left=el('span','');left.appendChild(el('span','n',String(i+1)));left.appendChild(document.createTextNode(x.title));r.appendChild(left);r.appendChild(el('b','',x.units+' sold'));rk.appendChild(r)});
     b1.appendChild(rk);cols.appendChild(b1);
-    var b2=el('div','box');b2.appendChild(el('p','label mono',(b.monthLabel||'This month')+' so far'));b2.appendChild(el('div','big',money(m.sales,cur)));
-    b2.appendChild(el('div','muted',m.orders+(m.orders===1?' order':' orders')+' · '+money(m.avg,cur)+' average'));
-    b2.appendChild(el('p','label mono',' ')).style.margin='14px 0 0';
-    b2.appendChild(el('div','muted','The 7 days before this week: '+money(l.sales,cur)+' from '+l.orders+(l.orders===1?' order.':' orders.')));
-    cols.appendChild(b2);body.appendChild(cols);
-    body.appendChild(el('div','note mono','Updated '+ago(b.updated)+' · Cancelled and test orders left out'));
+    var prev=day?b.yesterday:b.lastWeekFull;
+    cols.appendChild(mbox(day?'Yesterday, full day':'Week '+b.lastWeekNum+', full week',prev,null));
+    body.appendChild(cols);
+    body.appendChild(el('div','note mono','Updated '+ago(b.updated)+' · Cancelled and test orders left out · Pacific time'));
   }
   function problem(text){var body=document.getElementById('body');body.innerHTML='';var m=el('div','msg');m.appendChild(el('b','','The scoreboard isn’t connected to Shopify yet.'));
     m.appendChild(document.createTextNode('Finish the Shopify setup in the Apps Script, then press Refresh. '));m.appendChild(el('div','muted mono',text||''));body.appendChild(m)}
-  function load(){fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=scoreboard&t='+Date.now()).then(function(r){return r.json()}).then(function(d){if(d&&d.ok&&d.board)render(d.board);else problem(d&&d.error)}).catch(function(){problem('Could not reach the Google Sheet.')})}
-  document.getElementById('reload').onclick=load;load();
+  function load(fresh){fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=scoreboard'+(fresh?'&fresh=1':'')+'&t='+Date.now()).then(function(r){return r.json()}).then(function(d){document.getElementById('body').style.opacity='';if(d&&d.ok&&d.board)render(d.board);else problem(d&&d.error)}).catch(function(){problem('Could not reach the Google Sheet.')})}
+  document.getElementById('reload').onclick=function(){document.getElementById('body').style.opacity=.5;load(true)};setView(VIEW);load();
 })();
 </script>
 </body>

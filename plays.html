@@ -121,6 +121,26 @@
   .toast.on{display:block}
   select,select.btn{-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='20' viewBox='0 0 14 20'%3E%3Ctext x='7' y='15' text-anchor='middle' font-family='Menlo,Consolas,monospace' font-size='16' fill='%23111111'%3E%E2%86%93%3C/text%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:14px 20px;padding-right:46px}
   select::-ms-expand{display:none}
+  /* tag bar: All + dropdown, pinned favorites, + to pin more */
+  .tagbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:relative}
+  .tb-all{display:inline-flex;border:1.5px solid var(--line);border-radius:99px;background:#fff;overflow:hidden}
+  .tb-all.on{border-color:var(--ink);background:var(--ink)}
+  .tb-all button{border:0;background:none;padding:8px 12px;min-height:40px;cursor:pointer;font:inherit;font-size:13px;color:var(--ink)}
+  .tb-all.on button{color:#fff}
+  .tb-all .tb-caret{border-left:1.5px solid var(--line);padding:8px 11px;font-family:ui-monospace,Menlo,monospace}
+  .tb-all.on .tb-caret{border-left-color:rgba(255,255,255,.35)}
+  .tb-all b{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:99px;background:var(--red);color:#fff;font-size:11px}
+  .tb-plus{border:1.5px dashed var(--muted);background:#fff;border-radius:99px;width:40px;height:40px;cursor:pointer;font-size:20px;line-height:1;color:var(--ink)}
+  .tb-plus:hover{border-color:var(--ink);border-style:solid}
+  .tb-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:30;background:#fff;border:1.5px solid var(--ink);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.14);width:min(320px,92vw);max-height:min(420px,70vh);display:flex;flex-direction:column}
+  .tb-menu[hidden]{display:none}
+  .tb-mhead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  .tb-mhead button{border:0;background:none;color:var(--red);cursor:pointer;font:inherit;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+  .tb-mlist{overflow:auto;padding:6px 0}
+  .tb-mlist label{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+  .tb-mlist label:hover{background:var(--soft)}
+  .tb-mlist input{width:18px;height:18px;accent-color:var(--ink);margin:0}
+  .tb-mlist .grp{padding:10px 14px 4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body>
@@ -134,7 +154,7 @@
   </div>
 
   <div class="filters" id="filters">
-    <div id="projPills" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    <div id="projPills"></div>
     <span class="spacer"></span>
     <select id="whoSel" aria-label="Filter by person"></select>
     <button class="pill appr" id="apprBtn" type="button">Approvals<b id="apprCount">0</b></button>
@@ -241,7 +261,7 @@
     else{plays.forEach(function(p){pend[p.id]=p});flush()}}).catch(function(){})}
   pull();document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
 
-  var fProj='All',fWho='All',openOnly=false,current=null,lastFocus=null;
+  var fWho='All',openOnly=false,current=null,lastFocus=null;
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function btn(c,x,fn){var b=el('button',c,x);b.type='button';b.onclick=fn;return b}
   function initials(n){var f=PEOPLE.find(function(p){return p[0]===n});return f?f[1]:n.slice(0,2).toUpperCase()}
@@ -325,15 +345,49 @@
   var lastStatus=null;
   function refreshOpen(){if(current){var f=plays.find(function(x){return x.id===current.id})||current;current=f;if(f.status!==lastStatus){lastStatus=f.status;draftStatus=f.status;drawSteps()}drawAp()}}
   // filters
-  var pp=document.getElementById('projPills');
-  ['All'].concat(TAGS).forEach(function(n){var b=btn('pill'+(n==='All'?' on':''),n,function(){fProj=n;Array.prototype.forEach.call(pp.children,function(x){x.classList.toggle('on',x.textContent===n)});render()});pp.appendChild(b)});
+  // ---------- tag bar: All + dropdown of every tag, your pinned favorites, + to pin more ----------
+  function TagBar(box,o){
+    var KEY=o.key,sel=[],pinned=null,menu=null,mode=null;
+    try{pinned=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+    if(!pinned)pinned=o.defaults.slice();
+    function savePins(){try{localStorage.setItem(KEY,JSON.stringify(pinned))}catch(e){}}
+    function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+    function close(){if(menu){menu.hidden=true;mode=null}}
+    function open(m){if(mode===m){close();return}mode=m;drawMenu();menu.hidden=false}
+    function toggleSel(t){var i=sel.indexOf(t);if(i>=0)sel.splice(i,1);else sel.push(t);draw();o.onChange()}
+    function drawMenu(){var all=o.tags();menu.innerHTML='';var h=mk('div','tb-mhead');
+      if(mode==='filter'){h.appendChild(mk('span','','Show items tagged'));var c=mk('button','','Clear');c.type='button';c.onclick=function(){sel=[];draw();drawMenu();o.onChange()};h.appendChild(c)}
+      else{h.appendChild(mk('span','','Pin tags to the bar'));var d=mk('button','','Done');d.type='button';d.onclick=close;h.appendChild(d)}
+      menu.appendChild(h);var list=mk('div','tb-mlist');
+      (o.groups?o.groups(all):[['',all]]).forEach(function(g){if(!g[1].length)return;if(g[0])list.appendChild(mk('div','grp',g[0]));
+        g[1].forEach(function(t){var l=mk('label');var cb=document.createElement('input');cb.type='checkbox';
+          cb.checked=mode==='filter'?sel.indexOf(t)>=0:pinned.indexOf(t)>=0;
+          cb.onchange=function(){if(mode==='filter'){toggleSel(t)}else{var i=pinned.indexOf(t);if(i>=0)pinned.splice(i,1);else pinned.push(t);savePins();draw()}};
+          l.appendChild(cb);l.appendChild(document.createTextNode(t));list.appendChild(l)})});
+      menu.appendChild(list)}
+    function draw(){var all=o.tags();sel=sel.filter(function(t){return all.indexOf(t)>=0});box.innerHTML='';box.className='tagbar';
+      var a=mk('div','tb-all'+(sel.length?'':' on'));var ab=mk('button','',' All');ab.type='button';ab.textContent='All';
+      ab.onclick=function(){sel=[];close();draw();o.onChange()};
+      if(sel.length){var cnt=mk('b','',String(sel.length));ab.appendChild(cnt);ab.title='Showing '+sel.join(', ')+'. Tap to show all.'}
+      var cr=mk('button','tb-caret','↓');cr.type='button';cr.setAttribute('aria-label','Choose tags to filter by');cr.onclick=function(e){e.stopPropagation();open('filter')};
+      a.appendChild(ab);a.appendChild(cr);box.appendChild(a);
+      pinned.filter(function(t){return all.indexOf(t)>=0}).forEach(function(t){var b=mk('button','pill'+(sel.indexOf(t)>=0?' on':'')+(o.brand&&o.brand(t)?' brand':''),t);b.type='button';b.setAttribute('aria-pressed',sel.indexOf(t)>=0);b.onclick=function(){toggleSel(t)};box.appendChild(b)});
+      var plus=mk('button','tb-plus','+');plus.type='button';plus.setAttribute('aria-label','Pin more tags to this bar');plus.title='Pin more tags';plus.onclick=function(e){e.stopPropagation();open('pin')};box.appendChild(plus);
+      menu=mk('div','tb-menu');menu.hidden=true;menu.addEventListener('click',function(e){e.stopPropagation()});box.appendChild(menu);if(mode){drawMenu();menu.hidden=false}}
+    document.addEventListener('click',close);document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+    draw();
+    return {selected:function(){return sel.slice()},redraw:draw,matches:function(tags){if(!sel.length)return true;tags=tags||[];return sel.some(function(t){return tags.indexOf(t)>=0})}};
+  }
+  var bar=TagBar(document.getElementById('projPills'),{key:'suplay-plays-pins',defaults:['Suplay','Morgan','HIIK','Product','Content'],
+    tags:function(){return TAGS},brand:function(t){return BRANDS.indexOf(t)>=0},
+    groups:function(all){return [['Brands',all.filter(function(t){return BRANDS.indexOf(t)>=0})],['Topics',all.filter(function(t){return BRANDS.indexOf(t)<0})]]},onChange:function(){render()}});
   var ws=document.getElementById('whoSel');
   [['All','Everyone']].concat(PEOPLE.map(function(p){return [p[0],label(p[0])]})).forEach(function(o){var op=el('option','',o[1]);op.value=o[0];ws.appendChild(op)});
   ws.onchange=function(){fWho=ws.value;render()};
   var oo=document.getElementById('openOnly');oo.onclick=function(){openOnly=!openOnly;oo.classList.toggle('on',openOnly);render()};
 
   function visible(p){
-    if(fProj!=='All'&&p.tags.indexOf(fProj)===-1)return false;
+    if(!bar.matches(p.tags))return false;
     if(openOnly&&p.lead)return false;
     if(fWho!=='All'&&p.lead!==fWho&&p.corner.indexOf(fWho)===-1)return false;
     return true;
@@ -381,7 +435,7 @@
     lastFocus=document.activeElement;current=p;
     document.getElementById('pproj').textContent=p?(p.tags.join(' · ')||'No tags'):'New play';
     document.getElementById('ptitle').textContent=p?p.title:'Add a play';
-    form.title.value=p?p.title:'';draftTags=p?p.tags.slice():(fProj!=='All'?[fProj]:[]);leadSel.value=p?p.lead:'';
+    form.title.value=p?p.title:'';draftTags=p?p.tags.slice():bar.selected();leadSel.value=p?p.lead:'';
     form.date.value=p?p.date:'';form.link.value=p?p.link:'';form.notes.value=p?p.notes:'';
     draftCorner=p?p.corner.slice():[];draftStatus=p?p.status:'Up next';
     document.getElementById('removeBtn').style.display=p?'':'none';
