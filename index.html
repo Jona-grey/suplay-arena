@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Suplay: Back Halls (prototype)</title>
+<title>Suplay: Wrestle Not</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   :root{--red:#FF1D25;--ink:#1B1A17}
   *{box-sizing:border-box}
@@ -33,6 +33,13 @@
   #msg[hidden]{display:none}
   #msg h1{margin:0 0 .5em;font-size:clamp(14px,min(4vw,5.5vh),34px);font-weight:400;letter-spacing:.04em;color:#fff;text-shadow:3px 3px 0 var(--red)}
   #msg h1 span{color:var(--red);text-shadow:3px 3px 0 #000}
+  #msg .brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 4px}
+  #msg .brand img{height:clamp(22px,4.4vh,36px);width:auto}
+  #msg .brand b{font:400 clamp(17px,3.4vh,28px)/1 Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff;border-top:2px solid #fff;border-bottom:2px solid #fff;padding:2px 1px 1px}
+  #msg .wn{position:relative;width:min(600px,74vw,58vh);margin:0 auto clamp(10px,2.4vh,24px)}
+  #msg .wn img{display:block;width:100%;height:auto}
+  #msg .wn .not{position:absolute;left:0;top:0;animation:notslap .55s cubic-bezier(.2,1.6,.4,1) .45s both}
+  @keyframes notslap{0%{opacity:0;transform:scale(2.6) rotate(-12deg)}60%{opacity:1}100%{opacity:1;transform:none}}
   #msg .logo{width:min(322px,49vw);max-height:10.5vh;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 18px}
   #msg p{margin:.5em 0;font-size:clamp(8px,1.6vw,11px);text-transform:uppercase;max-width:44em;line-height:2}
   #msg button{margin-top:1.1em;font:inherit;font-size:12px;text-transform:uppercase;padding:14px 22px;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red);cursor:pointer}
@@ -49,7 +56,10 @@
   #ask img{width:min(520px,80vw);image-rendering:pixelated}
   #ask p{margin:0;font-size:clamp(12px,3vw,20px)}
   #ask .row{display:flex;gap:16px}
-  #ask button,.pick button{font:inherit;font-size:12px;padding:14px 22px;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red);cursor:pointer}
+  #ask button:hover,.pick button:hover,#msg .dl button:hover{background:var(--red);color:#fff;box-shadow:4px 4px 0 #fff;transform:translate(-2px,-2px)}
+  #ask button:active,.pick button:active{transform:translate(4px,4px);box-shadow:none}
+  #msg button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #fff}
+  #ask button,.pick button{transition:transform .08s,background .08s;font:inherit;font-size:12px;padding:14px 22px;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red);cursor:pointer}
   .pick{display:flex;gap:18px;justify-content:center;margin-top:1em;flex-wrap:wrap}
   .pick button{display:flex;flex-direction:column;align-items:center;gap:10px}
   .pick canvas{width:90px;height:192px;image-rendering:pixelated}
@@ -63,7 +73,10 @@
   @media (max-width:560px){#msg .tbtns{flex-direction:column;align-items:center}#msg .tbtns button{min-width:min(300px,80vw)}}
   body.menus #hud{display:none}
   @media (max-width:560px){#msg p.how{white-space:normal;font-size:8px;max-width:34em}}
-  #msg .credit{width:min(260px,60vw);image-rendering:pixelated;margin:0 auto 20px;display:block}
+  #msg .credit{width:min(195px,45vw);margin:0 auto 20px;display:block;position:relative}
+  #msg .credit img{width:100%;display:block;image-rendering:pixelated}
+  #msg .credit i{position:absolute;inset:0;background:url(credit-ink.png) 0 0/3600% 100% no-repeat;image-rendering:pixelated;animation:credwrite 1.9s steps(36,jump-none) .6s both}
+  @keyframes credwrite{from{background-position:0 0}to{background-position:100% 0}}
   #msg .small{font-size:clamp(8px,1.6vw,11px);color:#ddd}
   #msg input{font:inherit;font-size:16px;padding:12px;width:min(320px,80vw);border:4px solid #000;box-shadow:4px 4px 0 var(--red);text-align:center;margin-top:10px}
   #msg .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
@@ -107,7 +120,7 @@
     <button id="pause" hidden aria-label="Pause">II</button>
     <div id="ask" hidden><img src="boss-battle.png" alt="Boss Battle"><p>PROCEED?</p><div class="row"><button id="askYes">YES</button><button id="askNo">NO</button></div></div>
     <div id="msg">
-      <img class="logo" src="logo-pixel.png" alt="Suplay"><h1>BACK <span>HALLS</span></h1>
+      <div class="brand"><img src="suplay-mark.png" alt=""><b>SUPLAY</b></div><div class="wn"><img src="title-wrestle.png" alt="Wrestle Not"><img class="not" src="title-not.png" alt=""></div>
       <p class="how">Find every hidden Morgan headgear in the back halls.<br>Some walls are not what they seem. Push on them.<br>Take wrestlers down from behind. Mash grab to pin.</p>
       <p id="keys" class="how">Move: arrows / WASD &nbsp;·&nbsp; Grab / pin: space &nbsp;·&nbsp; Open / push: E</p>
       <button id="start">Press start</button>
@@ -1065,8 +1078,8 @@ function api(params){var q=Object.keys(params).map(function(k){return encodeURIC
   return fetch(API+'?key='+APIKEY+'&'+q).then(function(r){return r.json()})}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 var TITLE_HTML=msg.innerHTML;
-function splash(){menus(true);msg.className='';msg.innerHTML='<img class="credit" src="credit-tag.png" alt="Hello my name is Jona"><p>Game produced by Suplay.com</p><p>Designed and built by Jonathan Grey</p>';msg.hidden=false;
-  var go=function(){if(state!=='title')return;clearTimeout(tt);msg.onclick=null;titleScreen()},tt=setTimeout(go,2800);msg.onclick=go}
+function splash(){menus(true);msg.className='';msg.innerHTML='<div class="credit" role="img" aria-label="Hello my name is Jona"><img src="credit-blank.png" alt=""><i></i></div><p>Game produced by Suplay.com</p><p>Designed and built by Jonathan Grey</p>';msg.hidden=false;
+  var go=function(){if(state!=='title')return;clearTimeout(tt);msg.onclick=null;titleScreen()},tt=setTimeout(go,4000);msg.onclick=go}
 addEventListener('pointerdown',function f(){Music.unlock();if(state==='title')Music.title('splash');removeEventListener('pointerdown',f)});
 addEventListener('keydown',function f(){Music.unlock();if(state==='title')Music.title('splash');removeEventListener('keydown',f)});
 function menus(on){document.body.classList.toggle('menus',on);fit()}
