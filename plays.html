@@ -141,6 +141,9 @@
   .tb-mlist label:hover{background:var(--soft)}
   .tb-mlist input{width:18px;height:18px;accent-color:var(--ink);margin:0}
   .tb-mlist .grp{padding:10px 14px 4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+  .top1{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#b07d00;background:#fff6d6;border:1px solid #f0d27a;border-radius:99px;padding:2px 8px;align-self:flex-start}
+  .topbtn{width:100%}
+  .topbtn.on{background:#fff6d6;border-color:#e0a100;color:#7a5600}
 </style>
 </head>
 <body>
@@ -178,6 +181,7 @@
       <p class="hint mono" style="margin-bottom:8px">Status</p>
       <div class="steps" id="steps"></div>
     </div>
+    <button class="btn mono topbtn" id="topBtn" type="button"></button>
     <div class="apbox" id="apBox"></div>
     <form id="form">
       <label class="full">Play<input name="title" required></label>
@@ -252,7 +256,7 @@
   var KEY='suplay-plays-v2';
   function hid(t){var h=0;t=String(t||'');for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return 'p'+(h>>>0).toString(36)}
   function migrate(list){return list.map(function(p){if(!p.tags){p.tags=p.project?[RENAME[p.project]||p.project]:[];delete p.project}if(p.status==='Idea')p.status='Concept';
-    if(!p.id)p.id=hid(p.title);if(!p.approvers)p.approvers=['Jona','Shayne'];if(!p.need)p.need=p.approvers.length;if(!p.approvals)p.approvals=[];if(!p.comments)p.comments=[];if(p.round==null)p.round=0;if(!p.corner)p.corner=[];return p})}
+    if(!p.id)p.id=hid(p.title);if(!p.top1)p.top1=[];if(!p.approvers)p.approvers=['Jona','Shayne'];if(!p.need)p.need=p.approvers.length;if(!p.approvals)p.approvals=[];if(!p.comments)p.comments=[];if(p.round==null)p.round=0;if(!p.corner)p.corner=[];return p})}
   function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem('suplay-plays-v1');return r?migrate(JSON.parse(r)):migrate(JSON.parse(JSON.stringify(SEED)))}catch(e){return migrate(JSON.parse(JSON.stringify(SEED)))}}
   var plays=load();
   function store(){try{localStorage.setItem(KEY,JSON.stringify(plays))}catch(e){}}
@@ -343,7 +347,14 @@
     cb.appendChild(btn('btn red mono','Post comment',function(){addComment(p,t.value)}));
   }
   var lastStatus=null;
-  function refreshOpen(){if(current){var f=plays.find(function(x){return x.id===current.id})||current;current=f;if(f.status!==lastStatus){lastStatus=f.status;draftStatus=f.status;drawSteps()}drawAp()}}
+  // ---------- each person's #1 task (shows on the home screen) ----------
+  function drawTop(){var b=document.getElementById('topBtn');if(!current){b.style.display='none';return}b.style.display='';
+    var mine=ME&&current.top1.indexOf(ME)>=0;b.classList.toggle('on',!!mine);b.textContent=mine?'\u2605 This is your #1 (tap to remove)':'\u2606 Make this my #1';}
+  document.getElementById('topBtn').onclick=function(){if(!current||!needMe())return;var mine=current.top1.indexOf(ME)>=0;
+    if(mine){current.top1=current.top1.filter(function(n){return n!==ME});save(current);toast('Removed from your #1.')}
+    else{plays.forEach(function(q){if(q!==current&&q.top1&&q.top1.indexOf(ME)>=0){q.top1=q.top1.filter(function(n){return n!==ME});save(q)}});current.top1.push(ME);save(current);toast('Now your #1. It shows on the home screen.')}
+    drawTop();render()};
+  function refreshOpen(){if(current){var f=plays.find(function(x){return x.id===current.id})||current;current=f;if(f.status!==lastStatus){lastStatus=f.status;draftStatus=f.status;drawSteps()}drawAp();drawTop()}}
   // filters
   // ---------- tag bar: All + dropdown of every tag, your pinned favorites, + to pin more ----------
   function TagBar(box,o){
@@ -407,6 +418,7 @@
         if(st==='In progress'){var t=el('span','st mono');t.appendChild(el('i',''));t.appendChild(document.createTextNode('In play'));c.appendChild(t)}
         if(st==='Review'){c.appendChild(el('span','st mono','\u25d0 '+got(p).length+' of '+needN(p)+' approved'))}
         if(st==='Done'){c.appendChild(el('span','st mono','\u2713 Done'))}
+        if(p.top1&&p.top1.length)c.appendChild(el('span','top1','\u2605 #1 \u00b7 '+p.top1.join(', ')));
         c.appendChild(el('div','proj mono',p.tags.join(' · ')||'No tags'));
         c.appendChild(el('div','ttl',p.title));
         var f=el('div','foot');
@@ -439,7 +451,7 @@
     form.date.value=p?p.date:'';form.link.value=p?p.link:'';form.notes.value=p?p.notes:'';
     draftCorner=p?p.corner.slice():[];draftStatus=p?p.status:'Up next';
     document.getElementById('removeBtn').style.display=p?'':'none';
-    lastStatus=p?p.status:null;drawSteps();drawCorner();drawTags();drawAp();
+    lastStatus=p?p.status:null;drawSteps();drawCorner();drawTags();drawAp();drawTop();
     drawer.classList.add('on');scrim.classList.add('on');drawer.setAttribute('aria-hidden','false');
     if(!p)setTimeout(function(){form.title.focus()},260);
   }
