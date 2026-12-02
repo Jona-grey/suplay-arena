@@ -68,7 +68,7 @@
   #msg .seltitle img{height:clamp(24px,min(6vw,8.5vh),62px);width:auto;transform:rotate(-12deg);margin:0 0 0 -.1em;filter:drop-shadow(3px 3px 0 #000)}
   #msg .pick.arcade{display:flex;gap:clamp(10px,6vw,90px);justify-content:center;align-items:flex-end;margin:0}
   #msg .pick.arcade button,#msg .pick.arcade button:hover,#msg .pick.arcade button:active{margin:0;padding:0;background:none;border:0;box-shadow:none;transform:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  #msg .pick.arcade canvas{display:block;height:clamp(180px,min(56vh,62vw),460px);width:auto;image-rendering:pixelated;filter:grayscale(1) brightness(.6);transition:filter .15s}
+  #msg .pick.arcade canvas{display:block;height:clamp(120px,min(36vh,40vw),300px);width:auto;image-rendering:pixelated;filter:grayscale(1) brightness(.6);transition:filter .15s}
   #msg .pick.arcade button.on canvas{filter:none}
   #msg .pick.arcade button:focus-visible{outline:2px dashed #fff;outline-offset:6px}
   #msg button.selgo{visibility:hidden;margin-top:clamp(12px,3vh,28px);font-size:clamp(11px,2.2vh,16px);padding:clamp(10px,2vh,16px) clamp(28px,5vw,48px)}
@@ -1075,24 +1075,35 @@ function pickScreen(){
   msg.innerHTML='<div class="seltitle"><span>SELECT</span><img src="sel-wrestler.png" alt="Wrestler"></div><div class="pick arcade">'+
     ['boy','girl'].map(function(g){return '<button data-g="'+g+'" aria-label="'+g+'"><canvas></canvas></button>'}).join('')+
     '</div><button id="selgo" class="selgo">START</button>';
-  var ANIMS=['crouch','prayer','taunt'],FR={idle:3,crouch:6,prayer:6,taunt:6,flex:4},q=-1,cur=-1,locked=false,tick=0,sheets={},left=0;
+  var ANIMS=['crouch','prayer','taunt'],FR={idle:3,crouch:6,prayer:6,taunt:6,flex:4},q=-1,cur=-1,locked=false,sheets={};
+  var T=170,SEQ={
+    crouch:[['crouch',0,T],['crouch',1,T],['crouch',2,T],['crouch',3,2600],['crouch',2,T],['crouch',1,T],['crouch',0,T]],
+    prayer:[['prayer',0,T*1.4],['prayer',1,T],['prayer',2,T*1.4],['prayer',3,T],['prayer',4,2000],['prayer',3,T],['prayer',2,T],['prayer',0,T*1.4]],
+    taunt:[['taunt',0,T],['taunt',1,T],['taunt',2,T],['taunt',3,T],['taunt',4,2600],['taunt',3,T],['taunt',2,T],['taunt',1,T],['taunt',0,T]],
+    flex:[['flex',0,T],['flex',1,T],['flex',2,99999]]};
   var btns=[].slice.call(msg.querySelectorAll('.pick button')),go=document.getElementById('selgo');
-  var P1=btns.map(function(b){return {g:b.dataset.g,cv:b.querySelector('canvas'),anim:'idle',f:0,hold:0,once:false}});
-  P1.forEach(function(p){sheets[p.g]={};Object.keys(FR).forEach(function(k){left++;var im=new Image();im.onload=function(){sheets[p.g][k]=im;if(k==='idle'){p.cv.width=im.width/3;p.cv.height=im.height;draw(p)}};im.src='sel-'+p.g+'-'+k+'.png'})});
-  function draw(p){var im=sheets[p.g][p.anim];if(!im)return;var w=im.width/FR[p.anim],c=p.cv.getContext('2d');
-    if(p.cv.width!==w){p.cv.width=w;p.cv.height=im.height}c.imageSmoothingEnabled=false;c.clearRect(0,0,p.cv.width,p.cv.height);c.drawImage(im,p.f*w,0,w,im.height,0,0,w,im.height)}
-  function set(p,anim,once){p.anim=anim;p.f=0;p.hold=anim==='idle'?0:3;p.once=!!once;draw(p)}
-  var timer=setInterval(function(){if(!msg.classList.contains('arc')){clearInterval(timer);return}
-    tick++;P1.forEach(function(p,i){var sel=i===cur,slow=p.anim==='idle'?4:1;if(tick%slow)return;
-      if(p.hold>0){p.hold--;return}
-      if(p.f<FR[p.anim]-1)p.f++;else if(p.once)return;else{p.f=0;p.hold=p.anim==='idle'?2:4}draw(p)})},115);
+  var P1=btns.map(function(b,i){return {g:b.dataset.g,cv:b.querySelector('canvas'),seq:null,step:0,t0:0,ph:i*900}});
+  P1.forEach(function(p){sheets[p.g]={};Object.keys(FR).forEach(function(k){var im=new Image();im.onload=function(){sheets[p.g][k]=im};im.src='sel-'+p.g+'-'+k+'.png'})});
+  function paint(p,anim,f,breath){var im=sheets[p.g][anim];if(!im)return;var w=im.width/FR[anim],h=im.height,c=p.cv.getContext('2d');
+    if(p.cv.width!==w||p.cv.height!==h){p.cv.width=w;p.cv.height=h}c.imageSmoothingEnabled=false;c.clearRect(0,0,w,h);
+    if(!breath){c.drawImage(im,f*w,0,w,h,0,0,w,h);return}
+    var sp=Math.round(h*.56);c.drawImage(im,f*w,sp,w,h-sp,0,sp,w,h-sp);c.drawImage(im,f*w,0,w,sp,0,-breath,w,sp+breath)}
+  function breathPx(now,p){var x=((now+p.ph)%2800)/2800;return Math.round((1-Math.cos(x*Math.PI*2))/2*2)}
+  function play(p,name){p.seq=SEQ[name];p.step=0;p.t0=performance.now()}
+  var raf;(function loop(now){if(!msg.classList.contains('arc'))return;raf=requestAnimationFrame(loop);
+    P1.forEach(function(p,i){
+      if(p.seq){var st=p.seq[p.step];if(now-p.t0>=st[2]){if(p.step<p.seq.length-1){p.step++;p.t0=now;st=p.seq[p.step]}
+          else{p.seq=null;p.rest=now}}
+        if(p.seq){paint(p,st[0],st[1],0);return}}
+      paint(p,'idle',0,breathPx(now,p));
+      if(i===cur&&!locked&&p.rest&&now-p.rest>1600){p.rest=0;play(p,ANIMS[q])}})})(performance.now());
   function hi(i){if(locked)return;cur=i;q=(q+1)%ANIMS.length;SFX.play('Move blip');
     btns.forEach(function(b,j){b.classList.toggle('on',j===i);b.classList.toggle('off',j!==i)});
-    P1.forEach(function(p,j){if(j===i)set(p,ANIMS[q]);else if(p.anim!=='idle')set(p,'idle')});
+    P1.forEach(function(p,j){if(j===i)play(p,ANIMS[q]);else{p.seq=null;p.rest=0}});
     go.classList.add('show')}
   function start(){if(locked||cur<0)return;locked=true;removeEventListener('keydown',kh);gender=P1[cur].g;hud();SFX.play('Select');
-    go.classList.add('hit');set(P1[cur],'flex',true);setTimeout(function(){SFX.play('Whistle')},450);
-    setTimeout(function(){clearInterval(timer);if(msg.classList.contains('arc'))nameScreen()},1500)}
+    go.classList.add('hit');play(P1[cur],'flex');setTimeout(function(){SFX.play('Whistle')},450);
+    setTimeout(function(){cancelAnimationFrame(raf);if(msg.classList.contains('arc'))nameScreen()},1700)}
   function kh(e){if(!msg.classList.contains('arc')){removeEventListener('keydown',kh);return}
     if(e.key==='ArrowLeft'||e.key==='a'){if(cur!==0)hi(0);e.preventDefault()}
     else if(e.key==='ArrowRight'||e.key==='d'){if(cur!==1)hi(1);e.preventDefault()}
