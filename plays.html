@@ -144,6 +144,52 @@
   .top1{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#b07d00;background:#fff6d6;border:1px solid #f0d27a;border-radius:99px;padding:2px 8px;align-self:flex-start}
   .topbtn{width:100%}
   .topbtn.on{background:#fff6d6;border-color:#e0a100;color:#7a5600}
+
+  /* ---------- Drop Zone: voice notes + transcripts sorted by AI, approved before they land ---------- */
+  .btn.dz{gap:8px}
+  .btn.dz svg{width:16px;height:16px;flex:none}
+  .btn.dz b{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;letter-spacing:0}
+  .btn.dz b:empty{display:none}
+  .dzl{position:fixed;inset:0;background:#fff;z-index:15;overflow:auto;display:none}
+  .dzl.on{display:block}
+  .dzw{max-width:980px;margin:0 auto;padding:26px 20px 60px}
+  .dzt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1.5px solid var(--ink);padding-bottom:14px;margin-bottom:18px}
+  .dzt h2{margin:0;font-size:24px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  .dzin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;margin-bottom:22px}
+  .dzbox{border:1.5px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .dzbox h3{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+  .mic{display:flex;align-items:center;justify-content:center;gap:12px;min-height:84px;border-radius:10px;border:0;background:var(--red);color:#fff;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+  .mic svg{width:26px;height:26px}
+  .mic.rec{background:var(--ink);animation:recp 1.2s ease-in-out infinite}
+  @keyframes recp{50%{box-shadow:0 0 0 8px rgba(255,29,37,.18)}}
+  .mic:disabled{opacity:.5;cursor:default;animation:none}
+  .lvl{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.lvl i{display:block;height:100%;width:0;background:var(--red);transition:width .08s}
+  .dzbox textarea{border:1.5px dashed var(--muted);border-radius:8px;padding:12px;min-height:118px;width:100%;color:var(--ink);resize:vertical}
+  .dzbox textarea.over{border-color:var(--red);background:#FFF5F5}
+  .dzrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .dzstat{font-size:13px;color:var(--muted);min-height:18px}
+  .dzstat.err{color:var(--red)}
+  .dzq{display:flex;flex-direction:column;gap:14px}
+  .dze{border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+  .dzeh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:12px 16px;background:var(--soft);font-size:12px;color:var(--muted)}
+  .dzeh a{color:var(--ink)}
+  .dzsum{padding:12px 16px 4px;font-size:14px}
+  .dzsugs{padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px}
+  .sg{border:1.5px solid var(--line);border-left:5px solid #3d5a80;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .sg[data-k="calendar"]{border-left-color:#e0a100}.sg[data-k="top1"]{border-left-color:#b07d00}
+  .sg.added{border-left-color:#2e9b55;opacity:.75}.sg.skipped{opacity:.45}
+  .sg .k{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .sg .t{font-weight:700}
+  .sg .m{font-size:12px;color:var(--muted)}
+  .sg .why{font-size:12px;color:var(--muted);font-style:italic}
+  .sg .done{font-size:12px;font-weight:700;color:#2e9b55}
+  .sgf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sgf label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+  .sgf .full{grid-column:1/-1}
+  .sgf input,.sgf select{border:1.5px solid var(--line);border-radius:6px;padding:8px;min-height:40px;color:var(--ink);background:#fff;font-size:14px}
+  .dzempty{color:var(--muted);font-size:14px;padding:8px 0}
+  @media (max-width:760px){.dzin{grid-template-columns:1fr}.sgf{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){.mic.rec{animation:none}}
 </style>
 </head>
 <body>
@@ -153,7 +199,7 @@
       <h1><i class="mark" aria-hidden="true"></i>Strategy</h1>
       <div class="sub mono">Every project in the works · Lead owns it · Corner backs it up</div>
     </div>
-    <div class="topr"><label class="me mono" id="meWrap">You are <select id="meSel" aria-label="Who is using the dashboard"></select></label><button class="btn red mono" id="newBtn">+ New play</button></div>
+    <div class="topr"><label class="me mono" id="meWrap">You are <select id="meSel" aria-label="Who is using the dashboard"></select></label><button class="btn mono dz" id="dzBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Drop Zone<b id="dzCount"></b></button><button class="btn red mono" id="newBtn">+ New play</button></div>
   </div>
 
   <div class="filters" id="filters">
@@ -170,6 +216,25 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+<section class="dzl" id="dz" aria-label="Drop Zone" aria-hidden="true">
+  <div class="dzw">
+    <div class="dzt"><div><h2>Drop Zone</h2><div class="sub mono">Talk it out or paste it in · AI sorts it · You approve what lands</div></div><button class="x" id="dzClose" aria-label="Close the Drop Zone">×</button></div>
+    <div class="dzin">
+      <div class="dzbox"><h3>Voice note</h3>
+        <button class="mic" id="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">Tap to record</span></button>
+        <div class="lvl" aria-hidden="true"><i id="lvl"></i></div>
+        <p class="hint">Up to 5 minutes. Say who's leading, dates, and what's #1. Tap again to stop and send.</p>
+      </div>
+      <div class="dzbox"><h3>Notes or a transcript</h3>
+        <textarea id="dzText" placeholder="Paste a Fathom transcript, meeting notes or a long text. You can also drop a .txt file or a voice memo here."></textarea>
+        <div class="dzrow"><button class="btn red mono" id="dzSend" type="button">Sort it</button><label class="btn mono" style="cursor:pointer">Choose file<input type="file" id="dzFile" accept=".txt,.md,.vtt,.srt,audio/*" hidden></label></div>
+      </div>
+    </div>
+    <div class="dzstat mono" id="dzStat" role="status"></div>
+    <div class="dzrow" style="justify-content:space-between;margin:6px 0 10px"><h3 class="mono" style="margin:0;font-size:12px">Waiting for review</h3><label class="hint"><input type="checkbox" id="dzAll"> Show finished notes</label></div>
+    <div class="dzq" id="dzQ"></div>
+  </div>
+</section>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="ptitle">
   <div class="dhead">
@@ -469,6 +534,123 @@
   document.getElementById('close').onclick=close;scrim.onclick=close;
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&drawer.classList.contains('on'))close()});
   render();
+
+  // ================= Drop Zone =================
+  (function(){
+    var layer=document.getElementById('dz'),Q=document.getElementById('dzQ'),stat=document.getElementById('dzStat'),INBOX=[];
+    function say(t,err){stat.textContent=t||'';stat.classList.toggle('err',!!err)}
+    function pending(){var n=0;INBOX.forEach(function(e){(e.suggestions||[]).forEach(function(x){if(x.state==='pending')n++})});return n}
+    function badge(){var n=pending();document.getElementById('dzCount').textContent=n?String(n):''}
+    function pull(){syncGet('inbox').then(function(d){if(d.ok){INBOX=d.data?JSON.parse(d.data):[];badge();draw()}}).catch(function(){})}
+    function open(){layer.classList.add('on');layer.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';pull()}
+    function shut(){layer.classList.remove('on');layer.setAttribute('aria-hidden','true');document.body.style.overflow='';stopRec(true)}
+    document.getElementById('dzBtn').onclick=function(){if(!needMe())return;open()};
+    document.getElementById('dzClose').onclick=shut;
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&layer.classList.contains('on'))shut()});
+    document.getElementById('dzAll').onchange=draw;
+    function when(iso){var d=new Date(iso);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+    function sel(opts,v){var s=document.createElement('select');opts.forEach(function(o){var op=el('option','',o[1]);op.value=o[0];if(o[0]===v)op.selected=true;s.appendChild(op)});return s}
+    function fld(lbl,node,full){var l=el('label',full?'full':'',lbl);l.appendChild(node);return l}
+    function inp(v,type){var i=document.createElement('input');i.type=type||'text';i.value=v||'';return i}
+    var PEO=[['','No one']].concat(PEOPLE.map(function(p){return [p[0],p[0]]}));
+    var CAL=[['todo','To-do'],['meeting','Meeting'],['event','Event or shoot'],['drop','Drop or email'],['deadline','Deadline']];
+    function playTitle(id){var p=plays.filter(function(x){return x.id===id})[0];return p?p.title:'a play'}
+    function sugCard(e,x){
+      var c=el('div','sg '+(x.state||'pending'));c.setAttribute('data-k',x.kind);
+      var kind={play:'New play',calendar:'Calendar',top1:'#1 change'}[x.kind]||x.kind;
+      c.appendChild(el('div','k',kind));
+      if(x.state!=='pending'){c.appendChild(el('div','t',x.title));c.appendChild(el('div','done',x.state==='added'?'Added by '+(x.by||'someone'):'Skipped by '+(x.by||'someone')));return c}
+      var f=el('div','sgf'),get={};
+      if(x.kind==='play'){
+        get.title=inp(x.title);f.appendChild(fld('Play',get.title,true));
+        get.lead=sel(PEO,x.lead||'');f.appendChild(fld('Lead',get.lead));
+        get.status=sel(STATUSES.map(function(s){return [s,s==='Review'?'Ready for approval':s]}),x.status||'Up next');f.appendChild(fld('Status',get.status));
+        get.date=inp(x.date,'date');f.appendChild(fld('Due (optional)',get.date));
+        get.tags=inp((x.tags||[]).join(', '));f.appendChild(fld('Tags',get.tags));
+        if(x.notes){get.notes=inp(x.notes);f.appendChild(fld('Notes',get.notes,true))}
+      }else if(x.kind==='calendar'){
+        get.title=inp(x.title);f.appendChild(fld('What',get.title,true));
+        get.calType=sel(CAL,x.calType||'todo');f.appendChild(fld('Type',get.calType));
+        get.who=sel(PEO.slice(1),x.who||ME);f.appendChild(fld('Who',get.who));
+        get.date=inp(x.date,'date');f.appendChild(fld('Date',get.date));
+        get.time=inp(x.time,'time');f.appendChild(fld('Time (optional)',get.time));
+      }else{
+        c.appendChild(el('div','t',(x.person||'Someone')+'’s #1 → '+playTitle(x.playId)));
+        get.person=sel(PEO.slice(1),x.person||'');f.appendChild(fld('Whose #1',get.person,true));
+      }
+      c.appendChild(f);if(x.why)c.appendChild(el('div','why','“'+x.why+'”'));
+      var r=el('div','qact');
+      var add=btn('btn ok mono','Add',function(){act(e,x,false,read())}),skip=btn('btn mono','Skip',function(){act(e,x,true,{})});
+      function read(){var o={};Object.keys(get).forEach(function(k){o[k]=get[k].value});if(o.tags!=null)o.tags=o.tags.split(',').map(function(t){return t.trim()}).filter(function(t){return TAGS.indexOf(t)>=0});return o}
+      r.appendChild(add);r.appendChild(skip);c.appendChild(r);return c}
+    function draw(){
+      Q.innerHTML='';var all=document.getElementById('dzAll').checked;
+      var list=INBOX.slice().sort(function(a,b){return (b.u||0)-(a.u||0)}).filter(function(e){return all||e.error||(e.suggestions||[]).some(function(x){return x.state==='pending'})});
+      if(!list.length){Q.appendChild(el('div','dzempty',all?'Nothing here yet.':'All caught up. Record a voice note or paste notes above.'));return}
+      list.forEach(function(e){var box=el('div','dze');
+        var h=el('div','dzeh mono');h.appendChild(el('span','',(e.who||'Someone')+' · '+when(e.at)));
+        var links=el('span','');if(e.audio){var a=el('a','','Recording');a.href=e.audio;a.target='_blank';a.rel='noopener';links.appendChild(a)}
+        if(e.file){if(e.audio)links.appendChild(document.createTextNode(' · '));var t=el('a','','Transcript');t.href=e.file;t.target='_blank';t.rel='noopener';links.appendChild(t)}h.appendChild(links);box.appendChild(h);
+        if(e.error)box.appendChild(el('div','dzsum','Couldn’t sort this one: '+e.error));
+        else if(e.summary)box.appendChild(el('div','dzsum',e.summary));
+        var sw=el('div','dzsugs');var sg=(e.suggestions||[]).filter(function(x){return all||x.state==='pending'});
+        if(!e.error&&!(e.suggestions||[]).length)sw.appendChild(el('div','dzempty','Nothing to add from this one.'));
+        sg.forEach(function(x){sw.appendChild(sugCard(e,x))});box.appendChild(sw);Q.appendChild(box)});
+    }
+    function post(body){body.key=SYNC_KEY;return fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+    function act(e,x,skip,edit){if(!needMe())return;say(skip?'Skipping…':'Adding…');
+      post({action:'dropaccept',id:e.id,sid:x.sid,skip:skip,edit:edit,by:ME}).then(function(d){
+        if(!d.ok){say(d.error||'That didn’t work. Try again.',true);return}
+        if(d.inbox)INBOX=JSON.parse(d.inbox);if(d.plays){plays=migrate(JSON.parse(d.plays));store();render()}
+        say(skip?'Skipped.':x.kind==='calendar'?'Added to the Calendar.':x.kind==='top1'?'#1 updated.':'Added to Strategy.');badge();draw();
+        if(!skip&&x.kind!=='calendar'){try{if(window.parent&&window.parent.suplayHudRefresh)window.parent.suplayHudRefresh()}catch(err){}}
+      }).catch(function(){say('Couldn’t reach the Google Sheet. Try again.',true)})}
+    function send(body,label){say(label||'Sorting… this can take up to a minute.');document.getElementById('mic').disabled=true;document.getElementById('dzSend').disabled=true;
+      body.action='drop';body.who=ME;
+      return post(body).then(function(d){
+        if(!d.ok){say(d.error||'That didn’t work.',true);return}
+        var e=d.entry;INBOX=INBOX.filter(function(x){return x.id!==e.id});INBOX.push(e);badge();draw();
+        var n=(e.suggestions||[]).length;say(e.error?'Saved, but the AI step failed. See below.':n?n+(n===1?' suggestion':' suggestions')+' ready below.':'Saved. Nothing new to add from that one.',!!e.error);
+        document.getElementById('dzText').value='';
+      }).catch(function(){say('Couldn’t reach the Google Sheet. Try again.',true)}).then(function(){document.getElementById('mic').disabled=false;document.getElementById('dzSend').disabled=false})}
+    document.getElementById('dzSend').onclick=function(){var t=document.getElementById('dzText').value.trim();if(!t){say('Paste something first.',true);return}if(!needMe())return;send({text:t})};
+    // ---- audio: record, then shrink to 16k mono WAV so the AI can read it ----
+    var rec=null,chunks=[],stream=null,actx=null,raf=0,t0=0,tick=0,MAX=300;
+    var micB=document.getElementById('mic'),micT=document.getElementById('micTxt'),lvl=document.getElementById('lvl');
+    function mmss(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+    micB.onclick=function(){if(rec)stopRec(false);else startRec()};
+    function startRec(){if(!needMe())return;if(!navigator.mediaDevices||!window.MediaRecorder){say('This browser can’t record. Use the file button with a voice memo instead.',true);return}
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];
+        rec=new MediaRecorder(s);rec.ondataavailable=function(ev){if(ev.data&&ev.data.size)chunks.push(ev.data)};
+        rec.onstop=function(){var b=new Blob(chunks,{type:rec&&rec.mimeType||'audio/webm'});var cancel=rec._cancel;rec=null;cleanup();if(!cancel)sendAudio(b)};
+        rec.start(1000);t0=Date.now();micB.classList.add('rec');micT.textContent='Recording 0:00 · tap to send';say('');
+        tick=setInterval(function(){var s=(Date.now()-t0)/1000;micT.textContent='Recording '+mmss(s)+' · tap to send';if(s>=MAX)stopRec(false)},250);
+        try{actx=new(window.AudioContext||window.webkitAudioContext)();var an=actx.createAnalyser();an.fftSize=256;actx.createMediaStreamSource(s).connect(an);var buf=new Uint8Array(an.fftSize);
+          (function loop(){an.getByteTimeDomainData(buf);var m=0;for(var i=0;i<buf.length;i++)m=Math.max(m,Math.abs(buf[i]-128));lvl.style.width=Math.min(100,m/1.1)+'%';raf=requestAnimationFrame(loop)})()}catch(err){}
+      }).catch(function(){say('Microphone blocked. Allow the mic for this site and try again.',true)})}
+    function stopRec(cancel){if(!rec)return;rec._cancel=cancel;try{rec.stop()}catch(err){}}
+    function cleanup(){clearInterval(tick);cancelAnimationFrame(raf);lvl.style.width='0';micB.classList.remove('rec');micT.textContent='Tap to record';if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;if(actx){try{actx.close()}catch(e){}actx=null}}
+    function toWav(blob){return blob.arrayBuffer().then(function(ab){var C=window.AudioContext||window.webkitAudioContext,c=new C();
+      return new Promise(function(res,rej){c.decodeAudioData(ab,res,rej)}).then(function(buf){try{c.close()}catch(e){}
+        var secs=Math.min(buf.duration,MAX+5),off=new OfflineAudioContext(1,Math.ceil(secs*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();return off.startRendering()})
+      .then(function(r){var d=r.getChannelData(0),n=d.length,v=new DataView(new ArrayBuffer(44+n*2));
+        function w(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))}
+        w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+        for(var i=0;i<n;i++){var x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
+        return new Blob([v],{type:'audio/wav'})})})}
+    function b64(blob){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1])};r.readAsDataURL(blob)})}
+    function sendAudio(blob){say('Preparing the recording…');toWav(blob).then(b64).then(function(data){send({audio:data,mime:'audio/wav'},'Listening and sorting… this can take up to a minute.')})
+      .catch(function(){say('Couldn’t read that audio. Try recording again.',true)})}
+    // ---- drop or choose a file ----
+    var ta=document.getElementById('dzText');
+    function takeFile(f){if(!f)return;if(/^audio\//.test(f.type)||/\.(m4a|mp3|wav|aac|ogg|webm)$/i.test(f.name)){if(!needMe())return;sendAudio(f);return}
+      if(f.size>2e6){say('That file is too big. Paste the text instead.',true);return}f.text().then(function(t){ta.value=t;say('Loaded '+f.name+'. Tap Sort it.')})}
+    document.getElementById('dzFile').onchange=function(){takeFile(this.files[0]);this.value=''};
+    ta.addEventListener('dragover',function(e){e.preventDefault();ta.classList.add('over')});
+    ta.addEventListener('dragleave',function(){ta.classList.remove('over')});
+    ta.addEventListener('drop',function(e){e.preventDefault();ta.classList.remove('over');takeFile(e.dataTransfer.files[0])});
+    pull();setInterval(function(){if(!document.hidden)pull()},60000);
+  })();
 })();
 </script>
 </body>
