@@ -189,7 +189,7 @@
   function flush(){var list=Object.keys(pend).map(function(k){return pend[k]}),del=pendDel.slice();pend={};pendDel=[];
     post({action:'merge',name:'inspo',items:list,deleted:del}).then(function(d){if(d&&d.ok&&d.data&&!Object.keys(pend).length){items=JSON.parse(d.data);store();render()}}).catch(function(){toast('Couldn’t reach the Google Sheet. It will retry.');})}
   function save(it,del){if(it){it.u=Date.now();pend[it.id]=it}if(del)pendDel.push(del);store();clearTimeout(syncT);syncT=setTimeout(flush,400)}
-  function pull(){fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name=inspo').then(function(r){return r.json()}).then(function(d){if(d.ok&&d.data&&!Object.keys(pend).length){items=JSON.parse(d.data);store();render()}}).catch(function(){})}
+  function pull(){fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name=inspo').then(function(r){return r.json()}).then(function(d){if(d.ok&&d.data&&!Object.keys(pend).length){items=JSON.parse(d.data);store();render()}if(!pull.did){pull.did=1;setTimeout(backfill,1500)}}).catch(function(){})}
   pull();document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
 
   // ---------- helpers ----------
@@ -250,7 +250,19 @@
   $('search').oninput=function(){q=this.value.trim().toLowerCase();render()};
   function visible(it){if(it.x)return false;if(!bar.matches(it.tags))return false;if(fWho!=='All'&&it.by!==fWho)return false;
     if(q){var hay=[it.title,it.note,it.by,host(it.url),(it.tags||[]).join(' ')].join(' ').toLowerCase();if(hay.indexOf(q)<0)return false}return true}
-  function picOf(it){return it.thumb||it.image||''}
+  /* links show a real screenshot of the page; social posts keep their own preview image (a screenshot there is just a login wall) */
+  var SOCIAL=/(^|\.)(instagram\.com|tiktok\.com|facebook\.com|fb\.watch|x\.com|twitter\.com|pinterest\.[a-z.]+|pin\.it|youtube\.com|youtu\.be|threads\.net)$/i;
+  function wantsShot(it){return it.type==='link'&&it.url&&!SOCIAL.test(host(it.url))}
+  function picOf(it){if(it.type==='link')return wantsShot(it)?(it.shot||it.image||''):(it.image||it.shot||'');return it.thumb||it.image||''}
+  var shooting={};
+  function takeShot(it){if(!wantsShot(it)||it.shot||shooting[it.id])return Promise.resolve();shooting[it.id]=1;
+    return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=shot&url='+encodeURIComponent(it.url)).then(function(r){return r.json()}).then(function(d){
+      var cur=items.filter(function(x){return x.id===it.id})[0]||it;
+      if(d&&d.ok){cur.shot=d.thumb;cur.shotFile=d.id;save(cur);render()}else{cur.shotTry=(cur.shotTry||0)+1;cur.shotAt=Date.now()}
+    }).catch(function(){}).then(function(){delete shooting[it.id]})}
+  /* catch up older links a few at a time, so nothing waits on a long queue */
+  function backfill(){var todo=items.filter(function(it){return !it.x&&wantsShot(it)&&!it.shot&&(it.shotTry||0)<3&&(!it.shotAt||Date.now()-it.shotAt>36e5)}).slice(0,4);
+    todo.reduce(function(p,it){return p.then(function(){return takeShot(it)})},Promise.resolve())}
   function fileIcon(it){var d=el('div','fileic');var ext=(String(it.title||'').match(/\.(\w{1,5})$/)||[0,'file'])[1].toUpperCase();d.appendChild(el('b','mono',ext));d.appendChild(el('span','',it.title||'File'));return d}
   function render(){
     drawPills();var g=$('grid');g.innerHTML='';
@@ -336,7 +348,7 @@
     if(u&&!hasLink){msg.textContent='Paste a full link that starts with https://';return}
     if(!hasLink&&!queue.length){msg.textContent='Add a picture, video, file or link first.';return}
     var added=0;
-    if(hasLink){var li=linkInfo||{};var it=newItem({type:'link',url:u,image:li.image||'',title:li.title||'',site:li.site||host(u)});items.push(it);save(it);added++;$('url').value='';linkInfo=null;$('linkPrev').innerHTML=''}
+    if(hasLink){var li=linkInfo||{};var it=newItem({type:'link',url:u,image:li.image||'',title:li.title||'',site:li.site||host(u)});items.push(it);save(it);takeShot(it);added++;$('url').value='';linkInfo=null;$('linkPrev').innerHTML=''}
     if(!queue.length){render();closeDrawer();toast('Added.');return}
     busy=true;var sb=$('saveBtn');sb.disabled=true;var files=queue.slice(),done=0,fail=0,total=files.length;
     (function next(){if(!files.length){busy=false;sb.disabled=false;sb.textContent='Add to inspiration';render();if(!fail){closeDrawer();toast('Added '+(done+added)+(done+added===1?' piece.':' pieces.'))}else msg.textContent=fail+' didn’t upload. Check your connection and try again.';return}
