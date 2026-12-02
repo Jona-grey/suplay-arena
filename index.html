@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Suplay: Wrestle Not</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
+  @font-face{font-family:"Press Start 2P";src:url(pixel.woff2) format("woff2");font-display:block}
   :root{--red:#FF1D25;--ink:#1B1A17}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:"Press Start 2P",monospace;overflow:hidden;-webkit-font-smoothing:none;font-smooth:never;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -35,7 +34,7 @@
   #msg h1 span{color:var(--red);text-shadow:3px 3px 0 #000}
   #msg .brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto 4px}
   #msg .brand img{height:clamp(22px,4.4vh,36px);width:auto}
-  #msg .brand b{font:400 clamp(17px,3.4vh,28px)/1 Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff;border-top:2px solid #fff;border-bottom:2px solid #fff;padding:2px 1px 1px}
+  #msg .brand b{font:400 clamp(11px,2.2vh,18px)/1 "Press Start 2P",monospace;letter-spacing:.02em;color:#fff;border-top:2px solid #fff;border-bottom:2px solid #fff;padding:2px 1px 1px}
   #msg .wn{position:relative;width:min(600px,74vw,58vh);margin:0 auto clamp(10px,2.4vh,24px)}
   #msg .wn img{display:block;width:100%;height:auto}
   #msg .wn .not{position:absolute;left:0;top:0;animation:notslap .55s cubic-bezier(.2,1.6,.4,1) .45s both}
@@ -63,6 +62,21 @@
   .pick{display:flex;gap:18px;justify-content:center;margin-top:1em;flex-wrap:wrap}
   .pick button{display:flex;flex-direction:column;align-items:center;gap:10px}
   .pick canvas{width:90px;height:192px;image-rendering:pixelated}
+  #msg.arc{background:#000;justify-content:center;padding:clamp(10px,3vh,28px) 12px}
+  #msg .seltitle{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.6vw,8px);height:clamp(70px,min(15vh,18vw),140px);margin:0 0 clamp(4px,1.5vh,14px);flex:none}
+  #msg .seltitle span{font-size:clamp(16px,min(4.4vw,6vh),40px);color:#fff;text-shadow:4px 4px 0 var(--red);position:relative;z-index:1}
+  #msg .seltitle img{height:clamp(24px,min(6vw,8.5vh),62px);width:auto;transform:rotate(-12deg);margin:0 0 0 -.1em;filter:drop-shadow(3px 3px 0 #000)}
+  #msg .pick.arcade{display:flex;gap:clamp(10px,6vw,90px);justify-content:center;align-items:flex-end;margin:0}
+  #msg .pick.arcade button,#msg .pick.arcade button:hover,#msg .pick.arcade button:active{margin:0;padding:0;background:none;border:0;box-shadow:none;transform:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #msg .pick.arcade canvas{display:block;height:clamp(180px,min(56vh,62vw),460px);width:auto;image-rendering:pixelated;filter:grayscale(1) brightness(.6);transition:filter .15s}
+  #msg .pick.arcade button.on canvas{filter:none}
+  #msg .pick.arcade button:focus-visible{outline:2px dashed #fff;outline-offset:6px}
+  #msg button.selgo{visibility:hidden;margin-top:clamp(12px,3vh,28px);font-size:clamp(11px,2.2vh,16px);padding:clamp(10px,2vh,16px) clamp(28px,5vw,48px)}
+  #msg button.selgo.show{visibility:visible;animation:selpop .35s cubic-bezier(.2,1.8,.4,1) both,selblink 1s steps(2,jump-none) .4s infinite}
+  #msg button.selgo.hit{animation:none;background:var(--red);color:#fff;box-shadow:none;transform:translate(4px,4px)}
+  @keyframes selpop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+  @keyframes selblink{0%{box-shadow:4px 4px 0 var(--red)}100%{box-shadow:4px 4px 0 #fff}}
+  @media (prefers-reduced-motion:reduce){#msg button.selgo.show{animation:none}}
   #msg.end{background:#000}
   #msg.end .jesus{width:128px;image-rendering:pixelated;margin:0 auto 28px;animation:fl 2.4s ease-in-out infinite}
   @keyframes fl{50%{transform:translateY(-10px)}}
@@ -1057,10 +1071,34 @@ document.getElementById('askYes').onclick=function(){document.getElementById('as
 document.getElementById('askNo').onclick=function(){document.getElementById('ask').hidden=true;state='play';SFX.play('Back');song(FLOOR_SONG)};
 function pickScreen(){
   Music.title('start');
-  msg.className='';msg.innerHTML='<h1>CHOOSE YOUR <span>WRESTLER</span></h1><div class="pick"><button data-g="boy"><canvas width="30" height="64"></canvas>BOY</button><button data-g="girl"><canvas width="30" height="64"></canvas>GIRL</button></div>';
-  msg.querySelectorAll('.pick button').forEach(function(b){var g=b.dataset.g,c=b.querySelector('canvas').getContext('2d'),im=bodyImg[g];
-    if(im){c.imageSmoothingEnabled=false;var fw=im.naturalWidth/8;c.drawImage(im,0,0,fw,64,(30-fw)/2,0,fw,64)}
-    b.onclick=function(){gender=g;hud();SFX.play('Select');nameScreen()}});
+  msg.className='arc';
+  msg.innerHTML='<div class="seltitle"><span>SELECT</span><img src="sel-wrestler.png" alt="Wrestler"></div><div class="pick arcade">'+
+    ['boy','girl'].map(function(g){return '<button data-g="'+g+'" aria-label="'+g+'"><canvas></canvas></button>'}).join('')+
+    '</div><button id="selgo" class="selgo">START</button>';
+  var ANIMS=['crouch','prayer','taunt'],FR={idle:3,crouch:6,prayer:6,taunt:6,flex:4},q=-1,cur=-1,locked=false,tick=0,sheets={},left=0;
+  var btns=[].slice.call(msg.querySelectorAll('.pick button')),go=document.getElementById('selgo');
+  var P1=btns.map(function(b){return {g:b.dataset.g,cv:b.querySelector('canvas'),anim:'idle',f:0,hold:0,once:false}});
+  P1.forEach(function(p){sheets[p.g]={};Object.keys(FR).forEach(function(k){left++;var im=new Image();im.onload=function(){sheets[p.g][k]=im;if(k==='idle'){p.cv.width=im.width/3;p.cv.height=im.height;draw(p)}};im.src='sel-'+p.g+'-'+k+'.png'})});
+  function draw(p){var im=sheets[p.g][p.anim];if(!im)return;var w=im.width/FR[p.anim],c=p.cv.getContext('2d');
+    if(p.cv.width!==w){p.cv.width=w;p.cv.height=im.height}c.imageSmoothingEnabled=false;c.clearRect(0,0,p.cv.width,p.cv.height);c.drawImage(im,p.f*w,0,w,im.height,0,0,w,im.height)}
+  function set(p,anim,once){p.anim=anim;p.f=0;p.hold=anim==='idle'?0:3;p.once=!!once;draw(p)}
+  var timer=setInterval(function(){if(!msg.classList.contains('arc')){clearInterval(timer);return}
+    tick++;P1.forEach(function(p,i){var sel=i===cur,slow=p.anim==='idle'?4:1;if(tick%slow)return;
+      if(p.hold>0){p.hold--;return}
+      if(p.f<FR[p.anim]-1)p.f++;else if(p.once)return;else{p.f=0;p.hold=p.anim==='idle'?2:4}draw(p)})},115);
+  function hi(i){if(locked)return;cur=i;q=(q+1)%ANIMS.length;SFX.play('Move blip');
+    btns.forEach(function(b,j){b.classList.toggle('on',j===i);b.classList.toggle('off',j!==i)});
+    P1.forEach(function(p,j){if(j===i)set(p,ANIMS[q]);else if(p.anim!=='idle')set(p,'idle')});
+    go.classList.add('show')}
+  function start(){if(locked||cur<0)return;locked=true;removeEventListener('keydown',kh);gender=P1[cur].g;hud();SFX.play('Select');
+    go.classList.add('hit');set(P1[cur],'flex',true);setTimeout(function(){SFX.play('Whistle')},450);
+    setTimeout(function(){clearInterval(timer);if(msg.classList.contains('arc'))nameScreen()},1500)}
+  function kh(e){if(!msg.classList.contains('arc')){removeEventListener('keydown',kh);return}
+    if(e.key==='ArrowLeft'||e.key==='a'){if(cur!==0)hi(0);e.preventDefault()}
+    else if(e.key==='ArrowRight'||e.key==='d'){if(cur!==1)hi(1);e.preventDefault()}
+    else if(e.key==='Enter'||e.key===' '){if(cur<0)hi(0);else start();e.preventDefault()}}
+  addEventListener('keydown',kh);
+  btns.forEach(function(b,i){b.onclick=function(){hi(i)}});go.onclick=start;
 }
 function floorCard(){var c=document.getElementById('card');c.innerHTML='<small>FLOOR '+(level+1)+'</small><b>'+THEMES[Math.min(level,THEMES.length-1)].name+'</b>';c.hidden=false;c.style.animation='none';void c.offsetWidth;c.style.animation='';
   clearTimeout(floorCard.t);floorCard.t=setTimeout(function(){c.hidden=true},2600);song(FLOOR_SONG);hud()}
