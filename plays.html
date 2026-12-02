@@ -591,13 +591,19 @@
         var h=el('div','dzeh mono');h.appendChild(el('span','',(e.who||'Someone')+' · '+when(e.at)));
         var links=el('span','');if(e.audio){var a=el('a','','Recording');a.href=e.audio;a.target='_blank';a.rel='noopener';links.appendChild(a)}
         if(e.file){if(e.audio)links.appendChild(document.createTextNode(' · '));var t=el('a','','Transcript');t.href=e.file;t.target='_blank';t.rel='noopener';links.appendChild(t)}h.appendChild(links);box.appendChild(h);
-        if(e.error)box.appendChild(el('div','dzsum','Couldn’t sort this one: '+e.error));
+        if(e.error){var busy=/50[34]|429|high demand|overloaded|UNAVAILABLE/i.test(e.error);box.appendChild(el('div','dzsum',busy?'Google\u2019s AI was too busy to sort this one. The recording is saved, so just try again.':'Couldn\u2019t sort this one: '+e.error));
+          var rr=el('div','dzsugs');var rb=btn('btn red mono','Try again',function(){retry(e,rb)});rr.appendChild(rb);box.appendChild(rr)}
         else if(e.summary)box.appendChild(el('div','dzsum',e.summary));
         var sw=el('div','dzsugs');var sg=(e.suggestions||[]).filter(function(x){return all||x.state==='pending'});
         if(!e.error&&!(e.suggestions||[]).length)sw.appendChild(el('div','dzempty','Nothing to add from this one.'));
         sg.forEach(function(x){sw.appendChild(sugCard(e,x))});box.appendChild(sw);Q.appendChild(box)});
     }
     function post(body){body.key=SYNC_KEY;return fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+    function retry(e,b){b.disabled=true;b.textContent='Sorting\u2026';say('Trying again\u2026 this can take up to a minute.');
+      post({action:'dropretry',id:e.id}).then(function(d){if(!d.ok){say(d.error||'That didn\u2019t work.',true);b.disabled=false;b.textContent='Try again';return}
+        INBOX=INBOX.filter(function(x){return x.id!==d.entry.id});INBOX.push(d.entry);badge();draw();
+        var n=(d.entry.suggestions||[]).length;say(d.entry.error?'Still busy. Give it a minute and try again.':n?n+(n===1?' suggestion':' suggestions')+' ready below.':'Sorted. Nothing new to add from that one.',!!d.entry.error)})
+      .catch(function(){say('Couldn\u2019t reach the Google Sheet. Try again.',true);b.disabled=false;b.textContent='Try again'})}
     function act(e,x,skip,edit){if(!needMe())return;say(skip?'Skipping…':'Adding…');
       post({action:'dropaccept',id:e.id,sid:x.sid,skip:skip,edit:edit,by:ME}).then(function(d){
         if(!d.ok){say(d.error||'That didn’t work. Try again.',true);return}
@@ -610,7 +616,7 @@
       return post(body).then(function(d){
         if(!d.ok){say(d.error||'That didn’t work.',true);return}
         var e=d.entry;INBOX=INBOX.filter(function(x){return x.id!==e.id});INBOX.push(e);badge();draw();
-        var n=(e.suggestions||[]).length;say(e.error?'Saved, but the AI step failed. See below.':n?n+(n===1?' suggestion':' suggestions')+' ready below.':'Saved. Nothing new to add from that one.',!!e.error);
+        var n=(e.suggestions||[]).length;say(e.error?'Saved. The AI step didn\u2019t finish, see below.':n?n+(n===1?' suggestion':' suggestions')+' ready below.':'Saved. Nothing new to add from that one.',!!e.error);
         document.getElementById('dzText').value='';
       }).catch(function(){say('Couldn’t reach the Google Sheet. Try again.',true)}).then(function(){document.getElementById('mic').disabled=false;document.getElementById('dzSend').disabled=false})}
     document.getElementById('dzSend').onclick=function(){var t=document.getElementById('dzText').value.trim();if(!t){say('Paste something first.',true);return}if(!needMe())return;send({text:t})};
