@@ -569,9 +569,9 @@
     b.onclick=function(e){e.stopPropagation();var on=!leg.classList.contains('on');leg.classList.toggle('on',on);b.setAttribute('aria-expanded',String(on))};
     document.addEventListener('click',function(e){if(!leg.contains(e.target)&&e.target!==b){leg.classList.remove('on');b.setAttribute('aria-expanded','false')}})})();
 
-  /* the three cards after your #1: your In progress cards, the one started first goes first */
+  /* the two cards after your #1: your In progress cards, the one started first goes first */
   function nextThree(name){return plays.filter(function(p){return !p.x&&p.status==='In progress'&&p.lead===name&&(p.top1||[]).indexOf(name)<0})
-    .sort(function(a,b){return (a.startedAt||a.u||0)-(b.startedAt||b.u||0)}).slice(0,3)}
+    .sort(function(a,b){return (a.startedAt||a.u||0)-(b.startedAt||b.u||0)}).slice(0,2)}
   function drawFocus(){var f=document.getElementById('focus');if(!ME||apprMode){f.hidden=true;return}f.hidden=false;f.innerHTML='';
     var one=plays.filter(function(p){return !p.x&&p.status!=='Done'&&(p.top1||[]).indexOf(ME)>=0})[0];
     var a=el('div','f1');a.appendChild(el('div','fk mono','\u2605 '+ME+'\u2019s #1'));
