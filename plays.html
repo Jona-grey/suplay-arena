@@ -392,6 +392,8 @@
   function find(id){return plays.filter(function(p){return p.id===id&&!p.x})[0]}
   function touch(p,c){if(c.set)Object.keys(c.set).forEach(function(k){p[k]=Array.isArray(c.set[k])?c.set[k].slice():c.set[k]});
     (c.addTags||[]).forEach(function(t){if(p.tags.indexOf(t)<0)p.tags.push(t)});
+    (c.removeTags||[]).forEach(function(t){p.tags=p.tags.filter(function(x){return x!==t})});
+    if(c.cutNote&&p.notes)p.notes=String(p.notes).split(c.cutNote).join('').replace(/\n{3,}/g,'\n\n').trim();
     if(c.addNote&&String(p.notes||'').indexOf(c.addNote)<0)p.notes=(p.notes?p.notes+'\n\n':'')+c.addNote;
     if(c.clearTop1)p.top1=[]}
   function applyLyra(picks){var base=Date.now(),n=0,miss=[];
