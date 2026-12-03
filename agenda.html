@@ -213,7 +213,7 @@
     <div class="now"><div class="k">Now</div><div class="led" id="nowClock">00:00:00</div></div>
     <div class="stats">
       <div class="stat"><div class="k">Scheduled</div><div class="v" id="sSched">—</div></div>
-      <div class="stat"><div class="k">Started</div><div class="v" id="sStart">Not yet</div></div>
+      <div class="stat"><div class="k" id="sStartK">Starts in</div><div class="v" id="sStart">—</div></div>
       <div class="stat"><div class="k">Running</div><div class="v"><span class="led" id="sRun">0:00</span></div></div>
       <div class="stat"><div class="k">Ends</div><div class="v" id="sEnd">—</div></div>
     </div>
@@ -480,8 +480,8 @@
     var run=m.run||{},P=plan(m,now),s0=sched(m);
     $('sSched').textContent=clock12(new Date(s0))+(m.date!==today()?' · '+dateLabel(m):'');
     var st=$('sStart'),go=$('goBtn');
-    if(run.startedAt){var late=mins(run.startedAt-s0);st.textContent=clock12(new Date(run.startedAt))+(late>0?' · '+span(late)+' late':late<0?' · '+span(-late)+' early':' · on time');st.className='v'+(late>0?' late':' good')}
-    else{var wait=s0-now;st.textContent=wait>0?'In '+(wait>3600000?Math.round(wait/3600000)+' hr':mins(wait)+' min'):'Not yet · '+span(mins(-wait))+' late';st.className='v'+(wait<0?' late':'')}
+    if(run.startedAt){$('sStartK').textContent='Started';var late=mins(run.startedAt-s0);st.textContent=clock12(new Date(run.startedAt))+(late>0?' · '+span(late)+' late':late<0?' · '+span(-late)+' early':' · on time');st.className='v'+(late>0?' late':' good')}
+    else{var wait=s0-now;$('sStartK').textContent=wait>0?'Starts in':'Running late';st.textContent=wait>0?(wait>3600000?span(Math.round(wait/60000)):mins(wait)+' min'):span(mins(-wait))+' late';st.className='v'+(wait<0?' late':'')}
     $('sRun').textContent=run.startedAt?mmss((run.endedAt||now)-run.startedAt):'0:00';
     var over=mins(P.end-P.planEnd),e=$('sEnd');
     e.textContent=clock12(new Date(P.end))+(run.startedAt&&!run.endedAt&&over>0?' · '+over+' over':run.endedAt?'':'');
