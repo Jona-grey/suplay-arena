@@ -43,6 +43,11 @@
   .go{min-width:132px;min-height:56px;font-size:14px;font-weight:800;letter-spacing:.14em;border-radius:8px}
   .go.stop{background:#fff;color:#0B0B0B;border-color:#fff}
   .go.stop:hover{background:#ddd}
+  .gobox{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+  .reset{background:none;border:1px solid #444;color:#BDB8AE;border-radius:6px;min-height:36px;padding:6px 10px;font-size:11px;letter-spacing:.14em;cursor:pointer}
+  .reset:hover{border-color:#fff;color:#fff}
+  .reset.sure{border-color:var(--led);color:var(--led)}
+  .reset[hidden]{display:none}
 
   /* topics */
   .sec{display:flex;align-items:center;gap:10px;margin:22px 0 8px;font-size:11px;color:var(--muted)}
@@ -212,7 +217,7 @@
       <div class="stat"><div class="k">Running</div><div class="v"><span class="led" id="sRun">0:00</span></div></div>
       <div class="stat"><div class="k">Ends</div><div class="v" id="sEnd">—</div></div>
     </div>
-    <button class="btn red go mono" id="goBtn" type="button">Start</button>
+    <div class="gobox"><button class="btn red go mono" id="goBtn" type="button">Start</button><button class="reset mono" id="resetBtn" type="button" hidden>↺ Reset</button></div>
   </div>
 
   <div id="view"></div>
@@ -482,6 +487,7 @@
     e.textContent=clock12(new Date(P.end))+(run.startedAt&&!run.endedAt&&over>0?' · '+over+' over':run.endedAt?'':'');
     e.className='v'+(over>0&&run.startedAt?' over':'');
     if(!run.startedAt||run.endedAt){go.textContent=run.endedAt?'Restart':'Start';go.className='btn red go mono'}else{go.textContent='Stop';go.className='btn go stop mono'}
+    $('resetBtn').hidden=!run.startedAt;
     var cur=run.cur&&!run.endedAt?m.topics.filter(function(t){return t.id===run.cur})[0]:null,live=$('live');
     if(cur&&cur.ts&&live){
       var L=len(cur),left=cur.ts+L-now,pct=Math.min(100,Math.max(0,(now-cur.ts)/L*100));
@@ -542,6 +548,10 @@
   /* ---------- events ---------- */
   $('goBtn').onclick=function(){var m=meeting();if(!m)return;var r=m.run||{};
     if(!r.startedAt)startMeeting();else if(r.endedAt){if(confirmReset())startMeeting()}else stopMeeting()};
+  /* Reset: two taps (so it can't happen by accident), then the clock and every topic go back to the start. Notes stay. */
+  var sureT=null;
+  $('resetBtn').onclick=function(){var b=this;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to reset';clearTimeout(sureT);sureT=setTimeout(function(){b.classList.remove('sure');b.textContent='↺ Reset'},3000);return}
+    clearTimeout(sureT);b.classList.remove('sure');b.textContent='↺ Reset';var m=meeting();if(!m)return;confirmReset();open={};save(m);render();window.scrollTo({top:0,behavior:'smooth'});toast('Reset. Tap Start whenever you\u2019re ready. Notes are kept.')};
   function confirmReset(){var m=meeting();m.topics.forEach(function(t){t.done=false;t.ts=null;t.te=null;t.extra=0});m.run=null;warned={};overed={};return true}
   $('soundBtn').onclick=function(){soundOn=!soundOn;try{localStorage.setItem(SND,soundOn?'1':'0')}catch(e){}setSound();if(soundOn){unlock();beep(1,880)}};
   $('editBtn').onclick=function(){if(editing)readEdit();editing=!editing;this.setAttribute('aria-pressed',editing?'true':'false');this.textContent=editing?'Done':'Edit';render()};
