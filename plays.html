@@ -62,6 +62,7 @@
   .lyrapane input{width:18px;height:18px;flex:none;margin-top:1px;accent-color:#1B1A17}
   .lyrapane .op{font-size:9px;font-weight:700;letter-spacing:.12em;border:1px solid var(--line,#E8E4DC);border-radius:4px;padding:1px 5px;margin-right:6px;color:var(--muted,#67635C);vertical-align:1px}
   .lyrapane .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .sg textarea.sgnotes{width:100%;min-height:52px;border:1.5px solid var(--line,#E8E4DC);border-radius:8px;padding:10px;font:inherit;font-size:14px;resize:vertical;box-sizing:border-box}
   .dzbatch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
   .dzbatch .dzhint{font-size:12px;color:var(--muted,#67635C);flex:1;min-width:200px}
   .sg .pick{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.1em;cursor:pointer;float:right;min-height:32px}
@@ -679,7 +680,7 @@
     function sugCard(e,x){
       var c=el('div','sg '+(x.state||'pending'));c.setAttribute('data-k',x.kind);
       if((x.state||'pending')==='pending'){var pk=el('label','pick mono');var cb=document.createElement('input');cb.type='checkbox';cb.className='sgpick';cb.onchange=countPicked;pk.appendChild(cb);pk.appendChild(document.createTextNode(' Include'));c.appendChild(pk);c._pick=cb}
-      var kind={play:'New play',calendar:'Calendar',top1:'#1 change'}[x.kind]||x.kind;
+      var kind=x.kind==='play'&&x.sameAs?'Update to a card you have':({play:'New play',calendar:'Calendar',top1:'#1 change'}[x.kind]||x.kind);
       c.appendChild(el('div','k',kind));
       if(x.state!=='pending'){c.appendChild(el('div','t',x.title));c.appendChild(el('div','done',x.state==='added'?'Added by '+(x.by||'someone'):'Skipped by '+(x.by||'someone')));return c}
       var f=el('div','sgf'),get={};
@@ -689,7 +690,8 @@
         get.status=sel(STATUSES.map(function(s){return [s,s==='Review'?'Ready for approval':s]}),x.status||'Up next');f.appendChild(fld('Status',get.status));
         get.date=inp(x.date,'date');f.appendChild(fld('Due (optional)',get.date));
         get.tags=inp((x.tags||[]).join(', '));f.appendChild(fld('Tags',get.tags));
-        if(x.notes){get.notes=inp(x.notes);f.appendChild(fld('Notes',get.notes,true))}
+        get.prio=sel([['','No priority'],['Low','Low'],['Medium','Medium'],['High','High'],['Super high','Super high']],x.prio||'');f.appendChild(fld('Priority',get.prio));
+        var ta=document.createElement('textarea');ta.value=x.notes||'';ta.rows=Math.min(8,Math.max(2,Math.ceil((x.notes||'').length/70)));ta.className='sgnotes';get.notes=ta;f.appendChild(fld('Notes (what was decided)',ta,true))
       }else if(x.kind==='calendar'){
         get.title=inp(x.title);f.appendChild(fld('What',get.title,true));
         get.calType=sel(CAL,x.calType||'todo');f.appendChild(fld('Type',get.calType));
