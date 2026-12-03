@@ -22,6 +22,7 @@
   .btn:hover{background:var(--ink);color:#fff}
   .btn.red{background:var(--red);border-color:var(--red);color:#fff}
   .btn.red:hover{background:#D9141B;border-color:#D9141B}
+  .btn.icon{padding:8px 12px;gap:.35em}
   .btn.sm{min-height:44px;padding:8px 12px;font-size:12px}
   .btn.ghost{border-color:var(--line)}
   .btn[disabled]{opacity:.45;pointer-events:none}
@@ -204,8 +205,8 @@
       <button class="btn red mono" id="newBtn" type="button">+ New</button>
       <button class="btn mono" id="editBtn" type="button" aria-pressed="false">Edit</button>
       <button class="btn mono" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
-      <button class="btn mono" id="exportBtn" type="button">Export to Google Doc ↗</button>
-      <button class="btn mono" id="dzBtn" type="button">Send to Drop Zone →</button>
+      <button class="btn mono icon" id="exportBtn" type="button" aria-label="Export to Google Doc" title="Export to Google Doc"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2.8h8l4 4v14.4H6z"/><path d="M14 2.8v4h4"/><path d="M8.8 11.5h6.4M8.8 14.5h6.4M8.8 17.5h4"/></svg><span>↗</span></button>
+      <button class="btn mono" id="dzBtn" type="button" title="Send to Drop Zone">Drop Zone →</button>
     </div>
   </div>
 
@@ -531,12 +532,12 @@
       L.push('')});
     return L.join('\n');
   }
-  function exportDoc(){var m=meeting();if(!m)return;if(editing)readEdit();var b=$('exportBtn');b.disabled=true;b.textContent='Making the doc…';
+  function exportDoc(){var m=meeting();if(!m)return;if(editing)readEdit();var b=$('exportBtn');b.disabled=true;var keep=b.innerHTML;b.textContent='Making…';
     fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'agendadoc',meeting:m,text:asText(m)})})
-      .then(function(r){return r.json()}).then(function(d){b.disabled=false;b.textContent='Export to Google Doc';
+      .then(function(r){return r.json()}).then(function(d){b.disabled=false;b.innerHTML=keep;
         if(d&&d.ok&&d.url){m.docUrl=d.url;save(m);toast('Google Doc ready: <a href="'+d.url+'" target="_blank" rel="noopener">open it</a>',true);try{window.open(d.url,'_blank')}catch(e){}}
         else fallback(m,d&&d.error)})
-      .catch(function(){b.disabled=false;b.textContent='Export to Google Doc';fallback(m)});
+      .catch(function(){b.disabled=false;b.innerHTML=keep;fallback(m)});
   }
   function fallback(m,err){
     var txt=asText(m);
