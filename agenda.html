@@ -148,6 +148,20 @@
     body.docked:not(.dmini) .wrap{padding-bottom:140px}
     body.docked .toast{bottom:150px}
   }
+  /* linked Strategy card */
+  .pcard{border:1.5px solid var(--ink);border-radius:8px;background:#fff;padding:10px 12px;margin:0 0 12px}
+  .pcard .ph{font-size:10px;color:var(--muted);margin-bottom:4px}
+  .pcard .pt{font-weight:700;font-size:14px}
+  .pcard .pm{font-size:12px;color:var(--muted);margin-top:2px}
+  .pcard .pn{font-size:13px;color:var(--ink);margin-top:8px;white-space:pre-wrap;max-height:120px;overflow:auto}
+  .dec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+  .dec span{font-size:10px;color:var(--muted);min-width:58px}
+  .dec button{min-height:36px;padding:6px 10px;border:1.5px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:11px}
+  .dec button:hover{border-color:var(--ink)}
+  .dec button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .dec button.on.hi{background:var(--red);border-color:var(--red)}
+  .linkchip{display:inline-block;font-size:9px;letter-spacing:.12em;border:1px solid var(--line);border-radius:4px;padding:1px 5px;margin-left:6px;color:var(--muted);vertical-align:2px}
+  .ed select{border:1.5px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%;background-color:#fff;font-size:14px}
   /* add to a block */
   .addrow{display:flex;gap:8px;margin:0 0 6px}
   .addrow .btn{border-style:dashed;border-color:var(--muted);color:var(--muted);font-size:12px}
@@ -186,6 +200,7 @@
       <button class="btn mono" id="editBtn" type="button" aria-pressed="false">Edit</button>
       <button class="btn mono" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
       <button class="btn mono" id="exportBtn" type="button">Export to Google Doc ↗</button>
+      <button class="btn mono" id="dzBtn" type="button">Send to Drop Zone →</button>
     </div>
   </div>
 
@@ -223,21 +238,21 @@
     note:'Method: run each topic yes/no + priority. Fathom records. Afterwards drop the Fathom transcript into the Drop Zone.',
     topics:[
       {id:'t1',sec:'First 30 · Sales x Marketing',t:'Kickoff: how today runs',min:1,notes:'Fathom on.\nEach topic: yes or no, then a priority.\nNotes go straight into the cards after the call.'},
-      {id:'t2',sec:'First 30 · Sales x Marketing',t:'Morgan smart insert',min:5,notes:'One card now: assembly + securing + cleaning, with QR to the videos. Priority: EXTREMELY HIGH (Jona leads).\n\nAsk Shayne:\n- What cleaning method do we recommend?\n- Is there already a cleaning video?\n\nVideo idea: how mothers clean their Morgans and why it\'s the best.\nCopy angle (may not be an ad): "a mother\'s choice when it comes to protection from cauliflower ear"'},
-      {id:'t3',sec:'First 30 · Sales x Marketing',t:'Video testimonial brief for Morgan parents',min:5,notes:'Priority: SUPER HIGH. Lead Jona, corner Shayne.\n\nSteps:\n1. Research what makes a top-performing video testimonial\n2. Pull 3 examples\n3. Write the brief\n4. Parent page: download the brief + watch the examples\n5. Parents shoot\n6. Tyler edits\n\nAsk: yes to the plan? Which parents do we ask first?'},
+      {id:'t2',card:'p16',sec:'First 30 · Sales x Marketing',t:'Morgan smart insert',min:5,notes:'One card now: assembly + securing + cleaning, with QR to the videos. Priority: EXTREMELY HIGH (Jona leads).\n\nAsk Shayne:\n- What cleaning method do we recommend?\n- Is there already a cleaning video?\n\nVideo idea: how mothers clean their Morgans and why it\'s the best.\nCopy angle (may not be an ad): "a mother\'s choice when it comes to protection from cauliflower ear"'},
+      {id:'t3',card:'p14',sec:'First 30 · Sales x Marketing',t:'Video testimonial brief for Morgan parents',min:5,notes:'Priority: SUPER HIGH. Lead Jona, corner Shayne.\n\nSteps:\n1. Research what makes a top-performing video testimonial\n2. Pull 3 examples\n3. Write the brief\n4. Parent page: download the brief + watch the examples\n5. Parents shoot\n6. Tyler edits\n\nAsk: yes to the plan? Which parents do we ask first?'},
       {id:'t4',sec:'First 30 · Sales x Marketing',t:'Affiliate program + incentive models',min:6,notes:'Today every order gets "15% off next order". It\'s weak.\nGoal: grow the email list, sign up athletes, follow roster athletes and our socials.\nCheck what software we already have (Shopify apps, Klaviyo?).\n\nDRAFT consumer incentive ideas (Lyra, for discussion):\n- Give $15, get $15: friend gets $15 off, you get $15 credit. 3 referrals = free tee.\n- Mat Points: points for signing up, following, reviewing, referring. Cash in for free gear.\n- Team captain: the parent who brings in a team order gets their Morgan free.\n- Monthly drop raffle: every signup and every order = an entry for signed athlete gear or a meet-up.\n- List gets drops 24 hours early (ties into the email launch sequence).\n- Join the athlete program: aggressive affiliate rate for families who post.\n\nThis also unblocks the thank-you postcards (back of the card = the offer).'},
       {id:'t5',sec:'First 30 · Sales x Marketing',t:'Email strategy: calendar, cadence, list growth',min:6,notes:'Doc: Suplay Email Strategy (RUDIS framework) https://docs.google.com/document/d/14TNUuB4C6Ff4ZPMuFJZd4bgrLp2zOc2pR8bLSgcHG-E/edit\n\nAsk Shayne:\n1. OK to build the basic email calendar?\n2. How many emails is too many for a list of about 5,000?\n3. Plan to grow the list ASAP.\n\nCadence (suggested): start at 2 a week, watch unsubscribes per send. Under about 0.3%? Go to 3 a week. Daily sends only for launches and Black Friday.\n\nGrow the list:\n- Site pop-up with a real offer (not 15% off next order)\n- QR codes at events, on postcards and on the Morgan smart insert\n- Giveaway with a roster athlete, entry = email signup\n- Free event photos sent by email (Club Six Seven photo idea)\n- Athletes and affiliates share their own signup links'},
-      {id:'t6',sec:'First 30 · Sales x Marketing',t:'Last Dragon + Last Panda drop',min:4,notes:'Updated mock-ups: HIGH.\nPlan the drop and warm up the funnel (4-email launch sequence: teaser, countdown, drop, reinforce).\nFisher sisters create content and wear it at events.'},
-      {id:'t7',sec:'First 30 · Sales x Marketing',t:'Tyler: social strategy + appointment',min:3,notes:'Content needs and tasks doc for content meetings (HIGH).\nSet Tyler\'s next appointment.'},
-      {id:'t8',sec:'Second 30 · Design + Product',t:'Girls product line',min:5,notes:'Set priorities together:\n- Girls singlets (samples)\n- Girls sun shirt or rash guard\n- Research: sports bras and undergarments for girl wrestlers\n- Morgan ponytail accessories (MEDIUM)\n- Skull caps with ear openings + ponytail pull-through (LOW)\nGirls brand direction?'},
-      {id:'t9',sec:'Second 30 · Design + Product',t:'Stickers: 10 evergreen + per-order',min:3,notes:'One card, HIGH, due tomorrow (Dec 4).\nPer-order Suplay and Morgan stickers.'},
-      {id:'t10',sec:'Second 30 · Design + Product',t:'Thank-you postcards + refer-a-friend',min:3,notes:'Two cards: one Suplay, one Morgan. 4x6.\nFront = THANK YOU. Back = drives business (the offer from the incentive topic).\nBlocked until we pick the incentive model.'},
-      {id:'t11',sec:'Second 30 · Design + Product',t:'Project 17.2 + WrestleNot graphic',min:3,notes:'Both HIGH. Finish 17.2 graphic and branding. Recreate the WrestleNot graphic.'},
+      {id:'t6',card:'p9',sec:'First 30 · Sales x Marketing',t:'Last Dragon + Last Panda drop',min:4,notes:'Updated mock-ups: HIGH.\nPlan the drop and warm up the funnel (4-email launch sequence: teaser, countdown, drop, reinforce).\nFisher sisters create content and wear it at events.'},
+      {id:'t7',card:'p17',sec:'First 30 · Sales x Marketing',t:'Tyler: social strategy + appointment',min:3,notes:'Content needs and tasks doc for content meetings (HIGH).\nSet Tyler\'s next appointment.'},
+      {id:'t8',card:'p1',sec:'Second 30 · Design + Product',t:'Girls product line',min:5,notes:'Set priorities together:\n- Girls singlets (samples)\n- Girls sun shirt or rash guard\n- Research: sports bras and undergarments for girl wrestlers\n- Morgan ponytail accessories (MEDIUM)\n- Skull caps with ear openings + ponytail pull-through (LOW)\nGirls brand direction?'},
+      {id:'t9',card:'p10',sec:'Second 30 · Design + Product',t:'Stickers: 10 evergreen + per-order',min:3,notes:'One card, HIGH, due tomorrow (Dec 4).\nPer-order Suplay and Morgan stickers.'},
+      {id:'t10',card:'p11',sec:'Second 30 · Design + Product',t:'Thank-you postcards + refer-a-friend',min:3,notes:'Two cards: one Suplay, one Morgan. 4x6.\nFront = THANK YOU. Back = drives business (the offer from the incentive topic).\nBlocked until we pick the incentive model.'},
+      {id:'t11',card:'p8',sec:'Second 30 · Design + Product',t:'Project 17.2 + WrestleNot graphic',min:3,notes:'Both HIGH. Finish 17.2 graphic and branding. Recreate the WrestleNot graphic.'},
       {id:'t12',sec:'Second 30 · Design + Product',t:'Comfort / Supercut hoodie sale',min:4,notes:'Sale + ads + a CRO page.'},
       {id:'t13',sec:'Second 30 · Design + Product',t:'Athlete contract + questionnaire',min:4,notes:'Content rights incl. AI.\n- Parents sign for minors\n- Unlimited content rights need a lawyer\'s review before we use it\n- Parent consent before roster athletes\' photos are used'},
-      {id:'t14',sec:'Second 30 · Design + Product',t:'Dates: Santa Ana + Hard to Kill timing',min:3,notes:'Lock Santa Ana event dates.\nWhen do we give Hard to Kill time? (Tabi toe shoe + jiu-jitsu line are LOW for now.)'},
+      {id:'t14',card:'p23',sec:'Second 30 · Design + Product',t:'Dates: Santa Ana + Hard to Kill timing',min:3,notes:'Lock Santa Ana event dates.\nWhen do we give Hard to Kill time? (Tabi toe shoe + jiu-jitsu line are LOW for now.)'},
       {id:'t15',sec:'Second 30 · Design + Product',t:'Brand guidelines: voice and tone rebuild',min:2,notes:''},
-      {id:'t16',sec:'Second 30 · Design + Product',t:'Wrap: next meeting priority',min:3,notes:'Tue Dec 8: Shayne\'s founder story (Jona preps the plan before then).\n\nParking lot, for later:\n- Shayne\'s Flo Wrestling competitor app (later 2027)\n- Wrestling community meeting + free event photos, a photographer at every event\n- Game avatars\n- Club Six Seven podcast (shoot end Feb / early Mar 2027)'}
+      {id:'t16',card:'p13',sec:'Second 30 · Design + Product',t:'Wrap: next meeting priority',min:3,notes:'Tue Dec 8: Shayne\'s founder story (Jona preps the plan before then).\n\nParking lot, for later:\n- Shayne\'s Flo Wrestling competitor app (later 2027)\n- Wrestling community meeting + free event photos, a photographer at every event\n- Game avatars\n- Club Six Seven podcast (shoot end Feb / early Mar 2027)'}
     ]}];
 
   /* ---------- storage + sync ---------- */
@@ -275,7 +290,15 @@
     });
     if(changed){store();render()}
   }
-  function pull(){
+  var PLAYS=[];
+  function loadPlays(){return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name=plays').then(function(r){return r.json()}).then(function(d){if(d&&d.ok&&d.data){try{PLAYS=JSON.parse(d.data)||[]}catch(e){}if(!editing)render()}}).catch(function(){})}
+  function cardOf(t){if(!t||!t.card)return null;return PLAYS.filter(function(p){return p&&p.id===t.card&&!p.x})[0]||null}
+  function updateCard(id,fn,msg){var c=PLAYS.filter(function(p){return p.id===id})[0];if(!c){toast('Couldn\u2019t find that Strategy card. Refresh and try again.');return}
+    c=JSON.parse(JSON.stringify(c));fn(c);c.u=Date.now();PLAYS=PLAYS.map(function(p){return p.id===id?c:p});render();
+    fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'merge',name:'plays',items:[c],deleted:[]})})
+      .then(function(r){return r.json()}).then(function(d){if(d&&d.ok){if(d.data){try{PLAYS=JSON.parse(d.data)}catch(e){}}if(msg)toast(msg)}else toast('Strategy didn\u2019t save that. Try again.')})
+      .catch(function(){toast('Couldn\u2019t reach the Google Sheet. Strategy didn\u2019t get that one.')})}
+  function pull(){loadPlays();
     if(!canSync)return;
     fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name=agenda').then(function(r){return r.json()}).then(function(d){
       if(!d.ok){canSync=false;say('Saved on this device only. The sheet needs the new Apps Script to share agendas.');return}
@@ -349,7 +372,10 @@
     var nt={id:uid('t'),t:t,min:min,notes:'',sec:k};if(at<0)m.topics.push(nt);else m.topics.splice(at+1,0,nt);
     adding=null;save(m);render();toast('Added to '+(k||'the list')+'.')}
   function addNote(id,txt){txt=String(txt||'').trim();if(!txt)return;var m=meeting();m.comments=m.comments||[];
-    m.comments.push({id:uid('c'),at:Date.now(),by:ME||'',topic:id,t:txt});save(m);render()}
+    m.comments.push({id:uid('c'),at:Date.now(),by:ME||'',topic:id,t:txt});save(m);
+    var t=m.topics.filter(function(x){return x.id===id})[0],c=cardOf(t);
+    if(c)updateCard(c.id,function(k){k.comments=k.comments||[];k.comments.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),by:ME||'Jona',at:Date.now(),text:'From the meeting ('+m.title+', '+dateLabel(m)+'): '+txt,kind:'meeting'})},'Note added to the Strategy card.');
+    else render()}
 
   /* ---------- render ---------- */
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -358,7 +384,16 @@
     live().slice().sort(function(a,b){return (b.date+b.start).localeCompare(a.date+a.start)}).forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=dateLabel(x)+' · '+x.title;if(m&&x.id===m.id)o.selected=true;p.appendChild(o)})}
   function noteBlock(m,t){
     var added=(m.comments||[]).filter(function(c){return c.topic===t.id});
-    var h='';
+    var h='',c=cardOf(t);
+    if(t.card&&!c)h+='<div class="pcard"><div class="ph mono">Strategy card</div><div class="pm">Loading the card\u2026</div></div>';
+    if(c){
+      var dec=function(label,key,opts,cur){return '<div class="dec"><span class="mono">'+label+'</span>'+opts.map(function(o){var on=(cur||'')===o[0];return '<button type="button" class="mono'+(on?' on'+(o[2]?' hi':''):'')+'" data-card="'+c.id+'" data-k="'+key+'" data-v="'+esc(o[0])+'">'+esc(o[1])+'</button>'}).join('')+'</div>'};
+      h+='<div class="pcard"><div class="ph mono">Strategy card · saves live</div><div class="pt">'+esc(c.title)+'</div><div class="pm">'+esc([c.status||'Up next',c.lead?'Lead '+c.lead:'No lead',c.prio?c.prio:''].filter(Boolean).join(' · '))+'</div>'+
+        (c.notes?'<div class="pn">'+linkify(c.notes)+'</div>':'')+
+        dec('Priority','prio',[['High','High',1],['Medium','Medium'],['Low','Low']],c.prio)+
+        dec('Lead','lead',[['Jona','Jona'],['Shayne','Shayne']],c.lead)+
+        dec('Status','status',[['Up next','Up next'],['In progress','In progress'],['Done','Done'],['Concept','Later']],c.status)+'</div>';
+    }
     if(t.notes)h+='<div class="notes">'+linkify(t.notes)+'</div>';
     if(added.length){h+='<ul class="added">'+added.map(function(c){return '<li><span class="mono">'+esc(c.by||'Note')+' · '+clock12(new Date(c.at))+'</span>'+linkify(c.t)+'</li>'}).join('')+'</ul>'}
     if(!t.notes&&!added.length)h+='<p class="none">No notes yet.</p>';
@@ -407,7 +442,7 @@
     var w=p.s?'<b'+(shifted?' class="shift"':'')+'>'+short12(p.s)+'–'+short12(p.e)+'</b>':'';
     var canJump=run.startedAt&&!run.endedAt&&!t.done;
     return '<div class="topic'+(t.done?' done':'')+'" data-id="'+t.id+'"><div class="row" data-toggle="'+t.id+'"><button class="chk" data-check="'+t.id+'" type="button" aria-label="Check off '+esc(t.t)+'"><i></i></button>'+
-      '<div class="ttl"><span class="dot'+(has?' on':'')+'" title="'+(has?'Has notes':'No notes')+'"></span>'+esc(t.t)+'</div>'+
+      '<div class="ttl"><span class="dot'+(has?' on':'')+'" title="'+(has?'Has notes':'No notes')+'"></span>'+esc(t.t)+(t.card?'<span class="linkchip mono">Card</span>':'')+'</div>'+
       '<div class="when">'+w+(+t.min||0)+(t.extra?'+'+t.extra:'')+' min</div></div>'+
       '<div class="body"'+(open[t.id]?'':' hidden')+'>'+noteBlock(m,t)+(canJump?'<div class="tbtns"><button class="btn mono" data-jump="'+t.id+'" type="button">Start this topic now</button></div>':'')+'</div></div>';
   }
@@ -418,6 +453,7 @@
     m.topics.forEach(function(t,i){
       h+='<div class="ed" data-ed="'+t.id+'"><div><label class="mono">Topic</label><input data-f="t" value="'+esc(t.t)+'"></div><div><label class="mono">Min</label><input data-f="min" type="number" min="1" max="240" inputmode="numeric" value="'+(+t.min||1)+'"></div>'+
         '<div class="mv"><button type="button" data-mv="-1" aria-label="Move up">↑</button><button type="button" data-mv="1" aria-label="Move down">↓</button><button type="button" data-del aria-label="Delete topic">✕</button></div>'+
+        '<div style="grid-column:1/-1"><label class="mono">Strategy card</label><select data-f="card"><option value="">Not linked (goes to the Drop Zone)</option>'+PLAYS.filter(function(p){return p&&!p.x}).map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===t.card?' selected':'')+'>'+esc(p.title)+'</option>'}).join('')+'</select></div>'+
         '<div style="grid-column:1/-1"><label class="mono">Block</label><input data-f="sec" value="'+esc(t.sec||'')+'" placeholder="e.g. First 30"></div>'+
         '<textarea data-f="notes" placeholder="Notes (optional)">'+esc(t.notes||'')+'</textarea></div>'});
     var tot=m.topics.reduce(function(a,t){return a+(+t.min||0)},0);
@@ -483,7 +519,7 @@
     L.push('');var sec=null;
     m.topics.forEach(function(t){if(t.sec&&t.sec!==sec){sec=t.sec;L.push('== '+sec+' ==')}
       var p=P.map[t.id]||{},act=t.ts&&t.te?' (actual '+short12(t.ts)+'–'+short12(t.te)+', '+mins(t.te-t.ts)+' min)':'';
-      L.push((t.done?'[x] ':'[ ] ')+t.t+' · '+t.min+' min'+act);
+      var lc=cardOf(t);L.push((t.done?'[x] ':'[ ] ')+t.t+' · '+t.min+' min'+act+(lc?' [Strategy card '+lc.id+' "'+lc.title+'" already updated live'+(lc.prio?', priority '+lc.prio:'')+(lc.lead?', lead '+lc.lead:'')+']':''));
       if(t.notes)t.notes.split('\n').forEach(function(x){L.push('    '+x)});
       (m.comments||[]).filter(function(c){return c.topic===t.id}).forEach(function(c){L.push('    + '+(c.by?c.by+': ':'')+c.t)});
       L.push('')});
@@ -513,6 +549,7 @@
     list.push(m);curId=m.id;editing=true;$('editBtn').textContent='Done';$('editBtn').setAttribute('aria-pressed','true');save(m);render()};
   $('pick').onchange=function(){if(editing)readEdit();curId=this.value;store();open={};render()};
   $('exportBtn').onclick=exportDoc;
+  $('dzBtn').onclick=function(){var m=meeting();if(!m)return;if(m.run&&m.run.endedAt){dzOpen=true;render();var x=$('dzExtra');if(x){x.scrollIntoView({block:'center'});x.focus()}}else{if(editing)readEdit();sendDrop()}};
   /* docked timer */
   var MINI='suplay-agenda-mini',mini=false;try{mini=localStorage.getItem(MINI)==='1'}catch(e){}
   function setMini(v){mini=v;try{localStorage.setItem(MINI,v?'1':'0')}catch(e){}$('dock').classList.toggle('mini',v);document.body.classList.toggle('dmini',v)}
@@ -529,8 +566,10 @@
       .then(function(r){return r.json()}).then(function(d){if(d&&d.ok){m.droppedAt=Date.now();dzOpen=false;save(m);render();var n=d.entry&&d.entry.suggestions?d.entry.suggestions.length:0;toast('In the Drop Zone'+(n?' with '+n+' suggestions':'')+'. Review them in Strategy.')}else toast('The Drop Zone didn\u2019t take it'+(d&&d.error?': '+esc(d.error):'')+'.',true)})
       .catch(function(){toast('Couldn\u2019t reach the Google Sheet. Try again.')})}
   $('view').addEventListener('click',function(e){
-    var el=e.target.closest('[data-act],[data-check],[data-toggle],[data-addnote],[data-jump],[data-mv],[data-del],[data-addsec],[data-addsave]');if(!el)return;
+    var el=e.target.closest('[data-card],[data-act],[data-check],[data-toggle],[data-addnote],[data-jump],[data-mv],[data-del],[data-addsec],[data-addsave]');if(!el)return;
     var m=meeting();
+    if(el.hasAttribute('data-card')){var cid=el.getAttribute('data-card'),k=el.getAttribute('data-k'),v=el.getAttribute('data-v');
+      updateCard(cid,function(c){if((c[k]||'')===v&&k!=='status')c[k]='';else c[k]=v},'Strategy card updated.');return}
     if(el.hasAttribute('data-check')){e.stopPropagation();toggleDone(el.getAttribute('data-check'));return}
     if(el.hasAttribute('data-addnote')){var id=el.getAttribute('data-addnote'),ta=document.querySelector('[data-note="'+id+'"]');addNote(id,ta&&ta.value);return}
     if(el.hasAttribute('data-jump')){jump(el.getAttribute('data-jump'));return}
