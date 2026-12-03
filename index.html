@@ -174,6 +174,14 @@
     #pause{width:36px;height:36px;right:6px;top:6px}
   }
   @supports(padding:env(safe-area-inset-bottom)){#hud{padding-bottom:env(safe-area-inset-bottom)}}
+  #prod{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.82);text-align:center;padding:16px}
+  #prod[hidden]{display:none}
+  #prod img{width:clamp(96px,22vh,180px);height:auto;image-rendering:pixelated}
+  #prod b{font-weight:400;font-size:clamp(11px,2.4vh,18px);color:#fff}
+  #prod span{font-size:clamp(10px,2vh,14px);color:var(--red)}
+  #prod .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  #prod .pbtn,#prod button{font:inherit;font-size:clamp(9px,1.8vh,12px);text-transform:uppercase;padding:12px 16px;background:#fff;color:#000;border:4px solid #000;box-shadow:4px 4px 0 var(--red);text-decoration:none;cursor:pointer}
+  #prod .pbtn:hover,#prod button:hover{background:var(--red);color:#fff}
 </style>
 </head>
 <body>
@@ -194,6 +202,7 @@
     <div id="bossbar" hidden><canvas width="32" height="32"></canvas><div><b>BOSS</b><span><i></i><i></i><i></i></span></div></div>
     <div id="big" hidden></div>
     <div id="sndp" hidden></div>
+    <div id="prod" hidden></div>
     <div id="ask" hidden><img src="boss-battle.png" alt="Boss Battle"><p>PROCEED?</p><div class="row"><button id="askYes">YES</button><button id="askNo">NO</button></div></div>
     <div id="msg">
       <div class="brand"><img src="suplay-mark.png" alt=""><b>SUPLAY</b></div><div class="wn"><img src="title-wrestle.png" alt="Wrestle Not"><img class="not" src="title-not.png" alt=""></div>
@@ -994,6 +1003,7 @@ function solid(x,y){var v=cell(x,y);if(v===undefined)return true;if(isDoor(v)){v
 /* ---------- input ---------- */
 var keys={},touchMove={x:0,y:0};
 addEventListener('keydown',function(e){keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>-1)e.preventDefault();
+  if(state==='shop'&&(e.code==='Escape'||e.code==='Backspace')){var pb=document.getElementById('prodBack');if(pb)pb.click();return}
   if(state==='play'&&!e.repeat){if(e.code==='Space')grab();if(e.code==='KeyE'||e.code==='Enter')use();if(e.code==='KeyC')useCompass()}});
 addEventListener('keyup',function(e){keys[e.code]=false});
 if('ontouchstart' in window||navigator.maxTouchPoints>0){document.body.classList.add('touch');document.getElementById('keys').textContent='Left: move · Grab: take down + mash to pin · Use: doors, secret walls, products · Compass: find headgear'}
@@ -1020,7 +1030,7 @@ function nearProduct(){var best=-1,bd=1.6;ents.forEach(function(e){if(e.prod==nu
 function LVn(){return LV[Math.min(level,LV.length-1)]||{}}
 function keysNeed(){return LVn().keys||1}
 function use(){
-  var pi=nearProduct();if(pi>-1){var pr=PRODUCTS[pi];SFX.play('Select');say('Opening '+pr.n);try{window.open(pr.u,'_blank','noopener')}catch(x){}return}
+  var pi=nearProduct();if(pi>-1){prodCard(pi);return}
   var f=facing(),fx=f.x|0,fy=f.y|0,v=cell(fx,fy);
   if(isSecret(v)){SFX.play('Secret wall');map[fy][fx]=0;if(RGRID[fy])RGRID[fy][fx]='secret',FGRID[fy][fx]=FLOORS.secret;opened.push([fx,fy]);say('Secret room!');score+=50;hud();return}
   if(isDoor(v)){var d=doors[fx+','+fy];
@@ -1041,6 +1051,11 @@ function use(){
     SFX.play('Elevator ding');Music.danger(false);
     level++;if(level>=LEVELS.length){win()}else{loadLevel(level);floorCard()}}
 }
+function prodCard(i){var pr=PRODUCTS[i],c=document.getElementById('prod');SFX.play('Select');state='shop';
+  c.innerHTML='<img src="prod-'+(i+1)+'.png" alt=""><b>'+pr.n+'</b>'+(pr.p?'<span>'+pr.p+'</span>':'')+'<div class="row"><a class="pbtn" href="'+pr.u+'" target="_blank" rel="noopener">VIEW ON SUPLAY.COM</a><button id="prodBack">BACK</button></div>';
+  c.hidden=false;var a=c.querySelector('a');a.onclick=function(){SFX.play('Select');setTimeout(close,300)};
+  function close(){c.hidden=true;if(state==='shop')state='play'}document.getElementById('prodBack').onclick=function(){SFX.play('Back');close()};
+  if(!document.body.classList.contains('touch'))a.focus()}
 function bossAsk(){state='ask';var a=document.getElementById('ask');a.classList.remove('slam');void a.offsetWidth;a.classList.add('slam');a.hidden=false;SFX.play('Boss Battle hit');song(ASK_SONG)}
 function useCompass(){if(state!=='play')return;if(compT>0){say('Compass is on');return}
   var left=ents.filter(function(e){return e.t==='gear'});if(!left.length){say('All headgear found');return}
@@ -1051,7 +1066,7 @@ function drawCompass(){if(compT<=0||!P)return;var best=null,bd=1e9;ents.forEach(
   ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(cx-34,6,68,28);ctx.fillStyle='#E0B030';ctx.fillRect(cx-34,6,68,2);ctx.fillRect(cx-34,32,68,2);
   ctx.save();ctx.translate(cx-18,cy);ctx.rotate(an);ctx.fillStyle='#FFD400';ctx.beginPath();ctx.moveTo(-8,-6);ctx.lineTo(9,0);ctx.lineTo(-8,6);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();ctx.restore();
   ctx.fillStyle='#FFFFFF';ctx.font='10px "Press Start 2P",monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(String(Math.max(0,Math.ceil(bd))),cx-4,cy+1)}
-function grab(){
+function grab(){if(state==='play'&&!pinning&&nearProduct()>-1){prodCard(nearProduct());return}
   if(pinning){pinning.m=Math.min(100,pinning.m+13);return}  /* reaching 100 locks the pin */         /* mashing during a pin */
   if(stunT>0)return;
   SFX.play('Grab');if(stamina<8){say('Gassed!');return}
