@@ -48,6 +48,32 @@
   .filters select{border:1.5px solid var(--line);border-radius:99px;padding:8px 12px;min-height:40px;background:#fff}
   .spacer{flex:1}
   .count{font-size:12px;color:var(--muted)}
+  /* board updates prepared by Lyra: you review them and apply with one tap */
+  .lyrabar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1.5px solid var(--red,#FF1D25);background:#fff5f5;border-radius:10px;padding:12px 14px;margin:0 0 14px}
+  .lyrabar[hidden],.lyrapane[hidden]{display:none}
+  .lyrabar b{font-size:14px}
+  .lyrabar span{font-size:13px;color:var(--muted,#67635C);flex:1;min-width:200px}
+  .lyrapane{border:1.5px solid var(--ink,#1B1A17);border-radius:10px;padding:14px;margin:0 0 14px;background:#fff}
+  .lyrapane h3{margin:0 0 4px;font-size:16px}
+  .lyrapane .lsub{font-size:12px;color:var(--muted,#67635C);margin-bottom:10px}
+  .lyrapane ul{list-style:none;margin:0 0 12px;padding:0;max-height:52vh;overflow:auto;border-top:1px solid var(--line,#E8E4DC)}
+  .lyrapane li{border-bottom:1px solid var(--line,#E8E4DC)}
+  .lyrapane label{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;cursor:pointer;font-size:14px;line-height:1.35}
+  .lyrapane input{width:18px;height:18px;flex:none;margin-top:1px;accent-color:#1B1A17}
+  .lyrapane .op{font-size:9px;font-weight:700;letter-spacing:.12em;border:1px solid var(--line,#E8E4DC);border-radius:4px;padding:1px 5px;margin-right:6px;color:var(--muted,#67635C);vertical-align:1px}
+  .lyrapane .acts{display:flex;flex-wrap:wrap;gap:8px}
+  /* your #1 and the next three in progress */
+  .focus{border:1.5px solid var(--ink,#1B1A17);border-radius:10px;padding:12px 14px;margin:0 0 14px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr);gap:10px 18px;align-items:start}
+  .focus[hidden]{display:none}
+  .focus .fk{font-size:10px;color:var(--muted,#67635C);margin-bottom:4px}
+  .focus .f1 button{all:unset;cursor:pointer;font-weight:800;font-size:16px;line-height:1.25}
+  .focus .f1 button:hover{text-decoration:underline}
+  .focus ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+  .focus li button{all:unset;cursor:pointer;font-size:14px;line-height:1.3}
+  .focus li button:hover{text-decoration:underline}
+  .focus li b{display:inline-block;width:20px;color:var(--muted,#67635C);font-weight:700}
+  .focus .none{font-size:13px;color:var(--muted,#67635C)}
+  @media (max-width:700px){.focus{grid-template-columns:1fr}}
   /* board */
   .board{display:grid;grid-template-columns:repeat(5,minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
   .col{background:var(--soft);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:300px}
@@ -225,6 +251,9 @@
     <span class="count" id="count"></span>
   </div>
 
+  <div class="lyrabar" id="lyraBar" hidden></div>
+  <div class="lyrapane" id="lyraPane" hidden></div>
+  <div class="focus" id="focus" hidden></div>
   <div class="board" id="board"></div>
   <div class="note" id="note"></div>
 </div>
@@ -339,10 +368,48 @@
   function load(){try{var r=localStorage.getItem(KEY)||localStorage.getItem('suplay-plays-v1');return r?migrate(JSON.parse(r)):migrate(JSON.parse(JSON.stringify(SEED)))}catch(e){return migrate(JSON.parse(JSON.stringify(SEED)))}}
   var plays=load();
   function store(){try{localStorage.setItem(KEY,JSON.stringify(plays))}catch(e){}}
-  function save(p,deleted){if(p){p.u=Date.now();pend[p.id]=p}if(deleted)pendDel.push(deleted);store();clearTimeout(syncT);syncT=setTimeout(flush,400)}
+  function save(p,deleted){if(p){p.u=Date.now();if(p.status==='In progress'){if(!p.startedAt)p.startedAt=p.u}else if(p.status!=='Review'&&p.status!=='Done')delete p.startedAt;pend[p.id]=p}if(deleted)pendDel.push(deleted);store();clearTimeout(syncT);syncT=setTimeout(flush,400)}
   function pull(){syncGet('plays').then(function(d){if(!d.ok)return;if(d.data){if(Object.keys(pend).length)return;plays=migrate(JSON.parse(d.data));store();render();refreshOpen()}
     else{plays.forEach(function(p){pend[p.id]=p});flush()}}).catch(function(){})}
   pull();document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
+  /* ---------- Lyra's board updates: a list of changes from GitHub, applied only when you say so ---------- */
+  var LYRA=null,LYRA_URL='https://raw.githubusercontent.com/Jona-grey/suplay-arena/main/lyra-updates.json';
+  function lyraLog(){return plays.filter(function(p){return p.id==='_lyra'})[0]}
+  function checkLyra(){fetch(LYRA_URL+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(u){LYRA=u;drawLyra()}).catch(function(){})}
+  function drawLyra(){var bar=document.getElementById('lyraBar'),pane=document.getElementById('lyraPane'),log=lyraLog();
+    if(!LYRA||!LYRA.changes||(log&&(log.applied||[]).indexOf(LYRA.id)>=0)){bar.hidden=true;pane.hidden=true;return}
+    if(!pane.hidden)return;bar.hidden=false;bar.innerHTML='';
+    bar.appendChild(el('b','','Lyra has '+LYRA.changes.length+' board updates ready'));bar.appendChild(el('span','',LYRA.title+'. Nothing changes until you apply them.'));
+    bar.appendChild(btn('btn red mono','Review + apply',function(){openLyra()}))}
+  function openLyra(){var pane=document.getElementById('lyraPane');document.getElementById('lyraBar').hidden=true;pane.hidden=false;pane.innerHTML='';
+    pane.appendChild(el('h3','',LYRA.title));pane.appendChild(el('div','lsub','Uncheck anything you don\u2019t want. Applying saves to the shared Sheet, so Shayne sees it too.'));
+    var ul=el('ul','');LYRA.changes.forEach(function(c,i){var li=el('li',''),lb=el('label',''),cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.setAttribute('data-i',i);
+      lb.appendChild(cb);var t=el('span','');t.appendChild(el('span','op mono',{update:'Update',merge:'Merge',remove:'Remove',add:'New'}[c.op]||c.op));t.appendChild(document.createTextNode(c.say||''));lb.appendChild(t);li.appendChild(lb);ul.appendChild(li)});
+    pane.appendChild(ul);var a=el('div','acts');
+    a.appendChild(btn('btn red mono','Apply checked',function(){if(!needMe())return;var picks=[].map.call(ul.querySelectorAll('input:checked'),function(x){return LYRA.changes[+x.getAttribute('data-i')]});applyLyra(picks)}));
+    a.appendChild(btn('btn mono','Not now',function(){pane.hidden=true;drawLyra()}));pane.appendChild(a);pane.scrollIntoView({behavior:'smooth',block:'start'})}
+  function find(id){return plays.filter(function(p){return p.id===id&&!p.x})[0]}
+  function touch(p,c){if(c.set)Object.keys(c.set).forEach(function(k){p[k]=Array.isArray(c.set[k])?c.set[k].slice():c.set[k]});
+    (c.addTags||[]).forEach(function(t){if(p.tags.indexOf(t)<0)p.tags.push(t)});
+    if(c.addNote&&String(p.notes||'').indexOf(c.addNote)<0)p.notes=(p.notes?p.notes+'\n\n':'')+c.addNote;
+    if(c.clearTop1)p.top1=[]}
+  function applyLyra(picks){var base=Date.now(),n=0,miss=[];
+    picks.forEach(function(c,i){
+      if(c.op==='update'){var p=find(c.id);if(!p){miss.push(c.say);return}touch(p,c);if(c.order){p.startedAt=base+c.order*1000}save(p);n++}
+      else if(c.op==='merge'){var into=find(c.into),from=find(c.from);if(!into){miss.push(c.say);return}touch(into,c);
+        if(from){if(from.notes&&String(into.notes||'').indexOf(from.notes)<0)into.notes=(into.notes?into.notes+'\n\n':'')+'From \u201c'+from.title+'\u201d: '+from.notes;
+          into.comments=into.comments.concat(from.comments||[]);(from.tags||[]).forEach(function(t){if(into.tags.indexOf(t)<0)into.tags.push(t)});from.x=true;save(null,from.id)}
+        save(into);n++}
+      else if(c.op==='remove'){var r=find(c.id);if(!r){miss.push(c.say);return}r.x=true;save(null,r.id);n++}
+      else if(c.op==='add'){var k=JSON.parse(JSON.stringify(c.card));k.id='p'+base.toString(36)+i;k.tags=k.tags||[];k.corner=k.corner||[];k.top1=[];k.approvers=['Jona','Shayne'];k.need=2;k.approvals=[];k.comments=[];k.round=0;k.notes=k.notes||'';k.link=k.link||'';k.date=k.date||'';k.lead=k.lead||'';
+        if(c.order)k.startedAt=base+c.order*1000;
+        if(c.top1){plays.forEach(function(q){if(q.top1&&q.top1.indexOf(c.top1)>=0){q.top1=q.top1.filter(function(x){return x!==c.top1});save(q)}});k.top1=[c.top1];if(k.status==='In progress')k.startedAt=base}
+        plays.push(k);save(k);n++}});
+    var log=lyraLog();if(!log){log={id:'_lyra',title:'Lyra updates log',x:true,tags:[],top1:[],corner:[],approvers:[],approvals:[],comments:[],applied:[]};plays.push(log)}
+    log.applied=(log.applied||[]).concat([LYRA.id]);save(log);
+    document.getElementById('lyraPane').hidden=true;render();drawLyra();
+    toast(n+' updates applied.'+(miss.length?' '+miss.length+' skipped (card not found).':''))}
+  checkLyra();
 
   var fWho='All',openOnly=false,current=null,lastFocus=null;
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -370,11 +437,19 @@
     p.approvals.push({by:ME,at:now(),round:p.round});comment(p,'Approved.','ok');
     if(got(p).length>=needN(p)){p.status='Done';p.approvedAt=now();toast('Approved. It\u2019s done.')}else toast('Approved. Waiting on '+(needN(p)-got(p).length)+' more.');
     save(p);render();refreshOpen()}
+  /* operations override: Jona can sign off for Shayne. It's logged as "for Shayne, by Jona" so everyone can see it. */
+  var OVERRIDE={Jona:['Shayne']};
+  function canFor(p){return (OVERRIDE[ME]||[]).filter(function(n){return p.approvers.indexOf(n)>=0&&!got(p).some(function(a){return a.by===n})})}
+  function approveFor(p){if(!needMe())return;var list=canFor(p);if(!list.length)return;var t=now();
+    if(p.approvers.indexOf(ME)>=0&&!got(p).some(function(a){return a.by===ME})){p.approvals.push({by:ME,at:t,round:p.round});comment(p,'Approved.','ok')}
+    list.forEach(function(n){p.approvals.push({by:n,at:t,round:p.round,via:ME});comment(p,'Approved for '+n+' (operations override).','ok')});
+    if(got(p).length>=needN(p)){p.status='Done';p.approvedAt=t;toast('Approved for '+list.join(' and ')+'. It’s done.')}else toast('Approved for '+list.join(' and ')+'.');
+    save(p);render();refreshOpen()}
   function requestChanges(p,text){if(!needMe())return;text=(text||'').trim();if(!text){toast('Add a comment saying what needs to change.');return}
     comment(p,text,'changes');p.status='In progress';p.round=(p.round||0)+1;p.approvals=[];save(p);render();refreshOpen();toast('Sent back with your notes.')}
   function addComment(p,text){if(!needMe())return;text=(text||'').trim();if(!text)return;comment(p,text,'');save(p);render();refreshOpen()}
   function fmt(t){var d=new Date(t);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
-  function chips(p){var w=el('span','');var g=got(p).map(function(a){return a.by});p.approvers.forEach(function(n){var y=g.indexOf(n)>=0;var c=el('span','chk'+(y?' yes':''),(y?'\u2713 ':'\u2026 ')+n);w.appendChild(c);w.appendChild(document.createTextNode(' '))});return w}
+  function chips(p){var w=el('span','');var g=got(p).map(function(a){return a.by});p.approvers.forEach(function(n){var y=g.indexOf(n)>=0;var via=got(p).filter(function(a){return a.by===n&&a.via})[0];var c=el('span','chk'+(y?' yes':''),(y?'\u2713 ':'\u2026 ')+n+(via?' (by '+via.via+')':''));w.appendChild(c);w.appendChild(document.createTextNode(' '))});return w}
   function progress(p){return got(p).length+' of '+needN(p)+' approved'+(needN(p)<p.approvers.length?' (needs '+needN(p)+')':'')}
   // approvals queue
   var apprMode=false,apprBtn=document.getElementById('apprBtn');
@@ -395,6 +470,7 @@
       var act=el('div','qact'),ta=el('textarea','');ta.placeholder='Comment, or say what needs to change';ta.style.display='none';
       var mine=p.approvers.indexOf(ME)>=0&&!got(p).some(function(x){return x.by===ME});
       if(mine)act.appendChild(btn('btn ok mono','\u2713 Approve',function(){approve(p)}));
+      if(canFor(p).length)act.appendChild(btn('btn mono','\u2713 Approve for '+canFor(p).join(' + ')+(mine?' + me':''),function(){approveFor(p)}));
       act.appendChild(btn('btn mono','Comment',function(){if(ta.style.display==='none'){ta.style.display='';ta.focus();post.style.display='';chg.style.display=''}else addComment(p,ta.value)}));
       var post=btn('btn red mono','Post comment',function(){addComment(p,ta.value)});post.style.display='none';
       var chg=btn('btn mono','Request changes',function(){requestChanges(p,ta.value)});chg.style.display='none';
@@ -416,9 +492,10 @@
     if(p.status==='Review'){st.appendChild(el('div','',progress(p)));st.appendChild(chips(p));box.appendChild(st);
       var a=el('div','qact');var mine=p.approvers.indexOf(ME)>=0&&!got(p).some(function(x){return x.by===ME});
       if(mine)a.appendChild(btn('btn ok mono','\u2713 Approve',function(){approve(p)}));
+      if(canFor(p).length)a.appendChild(btn('btn mono','\u2713 Approve for '+canFor(p).join(' + ')+(mine?' + me':''),function(){approveFor(p)}));
       a.appendChild(btn('btn mono','Request changes',function(){var t=document.getElementById('cText');if(!t.value.trim()){t.focus();toast('Write what needs to change in the comment box, then press Request changes.');return}requestChanges(p,t.value)}));
       box.appendChild(a)}
-    else if(p.status==='Done'){var ok=got(p);st.textContent=ok.length?'Approved by '+ok.map(function(a){return a.by}).join(' and ')+(p.approvedAt?' \u00b7 '+fmt(p.approvedAt):''):'Marked done.';box.appendChild(st)}
+    else if(p.status==='Done'){var ok=got(p);st.textContent=ok.length?'Approved by '+ok.map(function(a){return a.by+(a.via?' (by '+a.via+')':'')}).join(' and ')+(p.approvedAt?' \u00b7 '+fmt(p.approvedAt):''):'Marked done.';box.appendChild(st)}
     else{box.appendChild(btn('btn red mono','Ready for approval',function(){sendForApproval(p)}))}
     cb.appendChild(el('h3','mono','Comments'+(p.comments.length?' ('+p.comments.length+')':'')));
     p.comments.forEach(function(c){var d=el('div','cm '+(c.kind||''));d.appendChild(el('div','who mono',(c.by||'Someone')+' \u00b7 '+fmt(c.at)));d.appendChild(el('div','',c.text));cb.appendChild(d)});
@@ -492,7 +569,17 @@
     b.onclick=function(e){e.stopPropagation();var on=!leg.classList.contains('on');leg.classList.toggle('on',on);b.setAttribute('aria-expanded',String(on))};
     document.addEventListener('click',function(e){if(!leg.contains(e.target)&&e.target!==b){leg.classList.remove('on');b.setAttribute('aria-expanded','false')}})})();
 
-  function render(){
+  /* the three cards after your #1: your In progress cards, the one started first goes first */
+  function nextThree(name){return plays.filter(function(p){return !p.x&&p.status==='In progress'&&p.lead===name&&(p.top1||[]).indexOf(name)<0})
+    .sort(function(a,b){return (a.startedAt||a.u||0)-(b.startedAt||b.u||0)}).slice(0,3)}
+  function drawFocus(){var f=document.getElementById('focus');if(!ME||apprMode){f.hidden=true;return}f.hidden=false;f.innerHTML='';
+    var one=plays.filter(function(p){return !p.x&&p.status!=='Done'&&(p.top1||[]).indexOf(ME)>=0})[0];
+    var a=el('div','f1');a.appendChild(el('div','fk mono','\u2605 '+ME+'\u2019s #1'));
+    if(one)a.appendChild(btn('',one.title,function(){openPlay(one)}));else a.appendChild(el('div','none','No #1 yet. Open a card and tap Make this my #1.'));f.appendChild(a);
+    var bx=el('div','');bx.appendChild(el('div','fk mono','Then, in the order you started them'));var n3=nextThree(ME);
+    if(n3.length){var ol=el('ol','');n3.forEach(function(p,i){var li=el('li','');li.appendChild(el('b','',String(i+2)));li.appendChild(btn('',p.title,function(){openPlay(p)}));ol.appendChild(li)});bx.appendChild(ol)}
+    else bx.appendChild(el('div','none','Nothing else In progress with you as lead.'));f.appendChild(bx)}
+  function render(){drawFocus();
     var b=document.getElementById('board');b.innerHTML='';var shown=0,open=0;
     var waiting=plays.filter(function(p){return !p.x&&p.status==='Review'}).length;document.getElementById('apprCount').textContent=waiting;
     b.style.display=apprMode?'block':'';if(apprMode){renderQueue(b);document.getElementById('count').textContent=waiting+' waiting';return}
