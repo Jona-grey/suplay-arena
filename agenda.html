@@ -44,6 +44,8 @@
   .go{min-width:132px;min-height:56px;font-size:14px;font-weight:800;letter-spacing:.14em;border-radius:8px}
   .go.stop{background:#fff;color:#0B0B0B;border-color:#fff}
   .go.stop:hover{background:#ddd}
+  .go.done{background:none;border-color:#2e9b55;color:#7FD39A;cursor:default}
+  .go.done:hover{background:none;color:#7FD39A}
   .gobox{display:flex;flex-direction:column;align-items:stretch;gap:6px}
   .reset{background:none;border:1px solid #444;color:#BDB8AE;border-radius:6px;min-height:36px;padding:6px 10px;font-size:11px;letter-spacing:.14em;cursor:pointer}
   .reset:hover{border-color:#fff;color:#fff}
@@ -76,6 +78,9 @@
   .none{color:var(--muted);font-size:13px;font-style:italic;margin:0 0 10px}
   .added{margin:0 0 10px;padding:0;list-style:none}
   .added li{font-size:14px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .added .ntext{cursor:text;border-radius:4px;outline:none;padding:1px 2px;margin:-1px -2px}
+  .added .ntext:hover{background:var(--soft)}
+  .added .ntext[contenteditable=true]{background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
   .added li span{display:block;font-size:10px;color:var(--muted);margin-bottom:2px}
   .addnote{display:flex;gap:8px}
   .addnote textarea{flex:1;min-height:44px;max-height:180px;resize:vertical;border:1.5px solid var(--line);border-radius:8px;padding:10px;font-size:14px;background:#fff}
@@ -353,9 +358,9 @@
   function startMeeting(){var m=meeting();if(!m)return;unlock();var now=Date.now();m.run={startedAt:now,cur:null};
     var first=m.topics.filter(function(t){return !t.done})[0];if(first){first.ts=now;m.run.cur=first.id;open[first.id]=true}
     save(m);render();beep(1,660)}
-  function stopMeeting(){var m=meeting();if(!m||!m.run)return;var now=Date.now();
+  function stopMeeting(quiet){var m=meeting();if(!m||!m.run||m.run.endedAt)return;var now=Date.now();
     var cur=m.topics.filter(function(t){return t.id===m.run.cur})[0];if(cur&&cur.ts&&!cur.done){cur.te=now}
-    m.run.endedAt=now;m.run.cur=null;save(m);render();toast('Meeting stopped at '+clock12(new Date(now))+'. Export it to a Google Doc when you’re ready.')}
+    m.run.endedAt=now;m.run.cur=null;save(m);render();if(!quiet)toast('Meeting complete at '+clock12(new Date(now))+'. Send it to the Drop Zone or export it when you’re ready.')}
   function resume(){var m=meeting();if(!m||!m.run)return;unlock();m.run.endedAt=null;var nx=m.topics.filter(function(t){return !t.done})[0];if(nx){nx.ts=Date.now();m.run.cur=nx.id}save(m);render()}
   function next(){var m=meeting();if(!m||!m.run)return;var now=Date.now();
     var i=-1;m.topics.forEach(function(t,k){if(t.id===m.run.cur)i=k});
@@ -375,21 +380,29 @@
   function addToBlock(){var m=meeting(),t=($('addT').value||'').trim();if(!t){$('addT').focus();return}
     var min=Math.max(1,Math.min(240,parseInt($('addM').value,10)||5)),k=adding||'',at=-1;
     m.topics.forEach(function(x,i){if((x.sec||'')===k)at=i});
-    var nt={id:uid('t'),t:t,min:min,notes:'',sec:k};if(at<0)m.topics.push(nt);else m.topics.splice(at+1,0,nt);
+    $('addT').value='';var nt={id:uid('t'),t:t,min:min,notes:'',sec:k};if(at<0)m.topics.push(nt);else m.topics.splice(at+1,0,nt);
     adding=null;save(m);render();toast('Added to '+(k||'the list')+'.')}
-  function addNote(id,txt){txt=String(txt||'').trim();if(!txt)return;var m=meeting();m.comments=m.comments||[];
-    m.comments.push({id:uid('c'),at:Date.now(),by:ME||'',topic:id,t:txt});save(m);
-    var t=m.topics.filter(function(x){return x.id===id})[0],c=cardOf(t);
-    if(c)updateCard(c.id,function(k){k.comments=k.comments||[];k.comments.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),by:ME||'Jona',at:Date.now(),text:'From the meeting ('+m.title+', '+dateLabel(m)+'): '+txt,kind:'meeting'})},'Note added to the Strategy card.');
+  function liveNotes(m){var gone={};(m.comments||[]).forEach(function(c){if(c.replaces)gone[c.replaces]=1});return (m.comments||[]).filter(function(c){return !gone[c.id]})}
+  /* click a note you added to edit it; clicking away saves. Edits are saved as a new version so they sync cleanly. */
+  function editNote(oldId,txt){txt=String(txt||'').trim();var m=meeting();var old=(m.comments||[]).filter(function(c){return c.id===oldId})[0];if(!old||!txt||txt===old.t)return false;
+    var nc={id:uid('c'),at:old.at,e:Date.now(),by:old.by,topic:old.topic,t:txt,replaces:old.id};
+    var t=m.topics.filter(function(x){return x.id===old.topic})[0],c=cardOf(t);
+    if(c&&old.cardCmt){nc.cardCmt='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      updateCard(c.id,function(k){k.comments=k.comments||[];k.comments.push({id:nc.cardCmt,replaces:old.cardCmt,by:old.by||ME||'Jona',at:Date.now(),text:'From the meeting ('+m.title+', '+dateLabel(m)+'): '+txt,kind:'meeting'})},'Note updated here and on the Strategy card.')}
+    m.comments.push(nc);save(m);return true}
+  function addNote(id,txt){txt=String(txt||'').trim();if(!txt)return;var ta=document.querySelector('[data-note="'+id+'"]');if(ta)ta.value='';var m=meeting();m.comments=m.comments||[];
+    var t=m.topics.filter(function(x){return x.id===id})[0],c=cardOf(t),ccid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    m.comments.push({id:uid('c'),at:Date.now(),by:ME||'',topic:id,t:txt,cardCmt:c?ccid:null});save(m);
+    if(c)updateCard(c.id,function(k){k.comments=k.comments||[];k.comments.push({id:ccid,by:ME||'Jona',at:Date.now(),text:'From the meeting ('+m.title+', '+dateLabel(m)+'): '+txt,kind:'meeting'})},'Note added to the Strategy card.');
     else render()}
 
   /* ---------- render ---------- */
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function linkify(s){return esc(s).replace(/(https?:\/\/[^\s<]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+(u.length>60?u.slice(0,57)+'…':u)+'</a>'})}
   function picker(){var p=$('pick'),m=meeting();p.innerHTML='';
-    live().slice().sort(function(a,b){return (b.date+b.start).localeCompare(a.date+a.start)}).forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=dateLabel(x)+' · '+x.title;if(m&&x.id===m.id)o.selected=true;p.appendChild(o)})}
+    live().slice().sort(function(a,b){return (b.date+b.start).localeCompare(a.date+a.start)}).forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=(x.run&&x.run.endedAt?'✓ ':'')+dateLabel(x)+' · '+x.title;if(m&&x.id===m.id)o.selected=true;p.appendChild(o)})}
   function noteBlock(m,t){
-    var added=(m.comments||[]).filter(function(c){return c.topic===t.id});
+    var added=liveNotes(m).filter(function(c){return c.topic===t.id});
     var h='',c=cardOf(t);
     if(t.card&&!c)h+='<div class="pcard"><div class="ph mono">Strategy card</div><div class="pm">Loading the card\u2026</div></div>';
     if(c){
@@ -401,20 +414,29 @@
         dec('Status','status',[['Up next','Up next'],['In progress','In progress'],['Done','Done'],['Concept','Later']],c.status)+'</div>';
     }
     if(t.notes)h+='<div class="notes">'+linkify(t.notes)+'</div>';
-    if(added.length){h+='<ul class="added">'+added.map(function(c){return '<li><span class="mono">'+esc(c.by||'Note')+' · '+clock12(new Date(c.at))+'</span>'+linkify(c.t)+'</li>'}).join('')+'</ul>'}
+    if(added.length){h+='<ul class="added">'+added.map(function(c){return '<li><span class="mono">'+esc(c.by||'Note')+' · '+clock12(new Date(c.at))+(c.e?' · edited':'')+'</span><div class="ntext" data-edit="'+c.id+'" tabindex="0" title="Click to edit">'+esc(c.t)+'</div></li>'}).join('')+'</ul>'}
     if(!t.notes&&!added.length)h+='<p class="none">No notes yet.</p>';
     h+='<div class="addnote"><textarea data-note="'+t.id+'" placeholder="Add a note…" rows="1"></textarea><button class="btn mono" data-addnote="'+t.id+'" type="button">Add</button></div>';
     return h;
   }
-  function render(){
+  /* keep whatever you're typing when the page refreshes itself */
+  var renderWait=false;
+  function render(){var a=document.activeElement;
+    if(a&&a.isContentEditable&&a.closest&&a.closest('#view')){renderWait=true;return}
+    var keep={},foc=null,pos=null;
+    [].forEach.call(document.querySelectorAll('#view textarea, #view input'),function(el){var k=el.getAttribute('data-note')||el.id||el.getAttribute('data-f');if(k)keep[k]=el.value;if(el===a){foc=k;try{pos=el.selectionStart}catch(e){}}});
+    paint();
+    Object.keys(keep).forEach(function(k){var el=document.querySelector('#view [data-note="'+k+'"]')||document.getElementById(k);if(el&&el.closest('#view')&&!el.value)el.value=keep[k]});
+    if(foc){var f=document.querySelector('#view [data-note="'+foc+'"]')||document.getElementById(foc);if(f){f.focus();try{if(pos!=null)f.setSelectionRange(pos,pos)}catch(e){}}}}
+  function paint(){
     picker();var m=meeting(),v=$('view');
     if(!m){v.innerHTML='<div class="empty"><b>No meetings yet.</b><br>Tap New to set one up.</div>';tick();return}
     if(editing){renderEdit(m);tick();return}
     var now=Date.now(),P=plan(m,now),run=m.run||{},h='';
     if(m.note)h+='<p class="sub" style="margin:0 0 12px">'+linkify(m.note)+'</p>';
     if(run.endedAt){var d=m.topics.filter(function(t){return t.done}).length;
-      h+='<div class="ended"><b>Meeting ended '+clock12(new Date(run.endedAt))+'.</b> Ran '+mins(run.endedAt-run.startedAt)+' min. '+d+' of '+m.topics.length+' topics covered.'+
-        '<div class="acts"><button class="btn mono" data-act="export" type="button">Export to Google Doc ↗</button><button class="btn red mono" data-act="dropzone" type="button">Send to Drop Zone →</button><button class="btn mono" data-act="resume" type="button">Keep going</button></div>'+
+      h+='<div class="ended"><b>✓ Meeting complete '+clock12(new Date(run.endedAt))+'.</b> Ran '+mins(run.endedAt-run.startedAt)+' min. '+d+' of '+m.topics.length+' topics covered.'+
+        '<div class="acts"><button class="btn mono" data-act="export" type="button">Export to Google Doc ↗</button><button class="btn red mono" data-act="dropzone" type="button">Send to Drop Zone →</button><button class="btn mono" data-act="resume" type="button">Reopen</button><button class="btn mono" data-act="again" type="button">Run it again (new copy)</button></div>'+
         (dzOpen?'<textarea id="dzExtra" placeholder="Optional: paste the Fathom transcript here so the Drop Zone sorts it with the notes."></textarea><div class="acts"><button class="btn red mono" data-act="dzsend" type="button">Send it</button><button class="btn mono" data-act="dzcancel" type="button">Cancel</button></div>':'')+
         (m.droppedAt?'<div class="sent">Sent to the Drop Zone '+clock12(new Date(m.droppedAt))+'. Review the suggestions in Strategy.</div>':'')+
         (m.docUrl?'<div class="sent"><a href="'+esc(m.docUrl)+'" target="_blank" rel="noopener" style="color:inherit">Open the Google Doc ↗</a></div>':'')+'</div>'}
@@ -442,7 +464,7 @@
     v.innerHTML=h;tick();
   }
   function row(m,t,P){
-    var p=P.map[t.id]||{},run=m.run||{},added=(m.comments||[]).filter(function(c){return c.topic===t.id}).length,has=!!t.notes||added>0;
+    var p=P.map[t.id]||{},run=m.run||{},added=liveNotes(m).filter(function(c){return c.topic===t.id}).length,has=!!t.notes||added>0;
     var orig=plan({date:m.date,start:m.start,topics:m.topics,run:null},0).map[t.id]||{};
     var shifted=p.proj&&orig.s&&Math.abs(p.s-orig.s)>=60000;
     var w=p.s?'<b'+(shifted?' class="shift"':'')+'>'+short12(p.s)+'–'+short12(p.e)+'</b>':'';
@@ -487,8 +509,8 @@
     var over=mins(P.end-P.planEnd),e=$('sEnd');
     e.textContent=clock12(new Date(P.end))+(run.startedAt&&!run.endedAt&&over>0?' · '+over+' over':run.endedAt?'':'');
     e.className='v'+(over>0&&run.startedAt?' over':'');
-    if(!run.startedAt||run.endedAt){go.textContent=run.endedAt?'Restart':'Start';go.className='btn red go mono'}else{go.textContent='Stop';go.className='btn go stop mono'}
-    $('resetBtn').hidden=!run.startedAt;
+    if(run.endedAt){go.textContent='Complete ✓';go.className='btn go done mono'}else if(!run.startedAt){go.textContent='Start';go.className='btn red go mono'}else{go.textContent='End meeting';go.className='btn go stop mono'}
+    $('resetBtn').hidden=!run.startedAt||!!run.endedAt;
     var cur=run.cur&&!run.endedAt?m.topics.filter(function(t){return t.id===run.cur})[0]:null,live=$('live');
     if(cur&&cur.ts&&live){
       var L=len(cur),left=cur.ts+L-now,pct=Math.min(100,Math.max(0,(now-cur.ts)/L*100));
@@ -528,11 +550,11 @@
       var p=P.map[t.id]||{},act=t.ts&&t.te?' (actual '+short12(t.ts)+'–'+short12(t.te)+', '+mins(t.te-t.ts)+' min)':'';
       var lc=cardOf(t);L.push((t.done?'[x] ':'[ ] ')+t.t+' · '+t.min+' min'+act+(lc?' [Strategy card '+lc.id+' "'+lc.title+'" already updated live'+(lc.prio?', priority '+lc.prio:'')+(lc.lead?', lead '+lc.lead:'')+']':''));
       if(t.notes)t.notes.split('\n').forEach(function(x){L.push('    '+x)});
-      (m.comments||[]).filter(function(c){return c.topic===t.id}).forEach(function(c){L.push('    + '+(c.by?c.by+': ':'')+c.t)});
+      liveNotes(m).filter(function(c){return c.topic===t.id}).forEach(function(c){L.push('    + '+(c.by?c.by+': ':'')+c.t)});
       L.push('')});
     return L.join('\n');
   }
-  function exportDoc(){var m=meeting();if(!m)return;if(editing)readEdit();var b=$('exportBtn');b.disabled=true;var keep=b.innerHTML;b.textContent='Making…';
+  function exportDoc(){var m=meeting();if(!m)return;if(editing)readEdit();if(m.run&&m.run.startedAt&&!m.run.endedAt)stopMeeting(true);var b=$('exportBtn');b.disabled=true;var keep=b.innerHTML;b.textContent='Making…';
     fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'agendadoc',meeting:m,text:asText(m)})})
       .then(function(r){return r.json()}).then(function(d){b.disabled=false;b.innerHTML=keep;
         if(d&&d.ok&&d.url){m.docUrl=d.url;save(m);toast('Google Doc ready: <a href="'+d.url+'" target="_blank" rel="noopener">open it</a>',true);try{window.open(d.url,'_blank')}catch(e){}}
@@ -548,7 +570,7 @@
 
   /* ---------- events ---------- */
   $('goBtn').onclick=function(){var m=meeting();if(!m)return;var r=m.run||{};
-    if(!r.startedAt)startMeeting();else if(r.endedAt){if(confirmReset())startMeeting()}else stopMeeting()};
+    if(!r.startedAt)startMeeting();else if(r.endedAt){toast('This meeting is complete. To meet again with the same topics, use Run it again.')}else stopMeeting()};
   /* Reset: two taps (so it can't happen by accident), then the clock and every topic go back to the start. Notes stay. */
   var sureT=null;
   $('resetBtn').onclick=function(){var b=this;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to reset';clearTimeout(sureT);sureT=setTimeout(function(){b.classList.remove('sure');b.textContent='↺ Reset'},3000);return}
@@ -560,7 +582,7 @@
     list.push(m);curId=m.id;editing=true;$('editBtn').textContent='Done';$('editBtn').setAttribute('aria-pressed','true');save(m);render()};
   $('pick').onchange=function(){if(editing)readEdit();curId=this.value;store();open={};render()};
   $('exportBtn').onclick=exportDoc;
-  $('dzBtn').onclick=function(){var m=meeting();if(!m)return;if(m.run&&m.run.endedAt){dzOpen=true;render();var x=$('dzExtra');if(x){x.scrollIntoView({block:'center'});x.focus()}}else{if(editing)readEdit();sendDrop()}};
+  $('dzBtn').onclick=function(){var m=meeting();if(!m)return;if(m.run&&m.run.startedAt&&!m.run.endedAt)stopMeeting(true);if(m.run&&m.run.endedAt){dzOpen=true;render();var x=$('dzExtra');if(x){x.scrollIntoView({block:'center'});x.focus()}}else{if(editing)readEdit();sendDrop()}};
   /* docked timer */
   var MINI='suplay-agenda-mini',mini=false;try{mini=localStorage.getItem(MINI)==='1'}catch(e){}
   function setMini(v){mini=v;try{localStorage.setItem(MINI,v?'1':'0')}catch(e){}$('dock').classList.toggle('mini',v);document.body.classList.toggle('dmini',v)}
@@ -594,6 +616,7 @@
     if(a==='next')next();else if(a==='plus1')addTime(1);else if(a==='plus5')addTime(5);else if(a==='resume')resume();
     else if(a==='done'){showDone=!showDone;render()}
     else if(a==='addcancel'){adding=null;render()}
+    else if(a==='again'){var c=JSON.parse(JSON.stringify(m));c.id=uid('m');c.run=null;c.comments=[];c.docUrl=null;c.droppedAt=null;c.date=today();c.topics.forEach(function(t){t.id=uid('t');t.done=false;t.ts=null;t.te=null;t.extra=0});list.push(c);curId=c.id;save(c);render();toast('Fresh copy ready. Set the date and time in Edit. The finished meeting is saved, marked ✓.')}
     else if(a==='export')exportDoc();
     else if(a==='dropzone'){dzOpen=true;render();var x=$('dzExtra');if(x)x.focus()}
     else if(a==='dzcancel'){dzOpen=false;render()}
@@ -604,7 +627,12 @@
     else if(a==='delmeet'){if(live().length<2){toast('Keep at least one meeting. Edit this one instead.');return}m.x=true;curId=null;save(m);editing=false;$('editBtn').textContent='Edit';render()}
     else if(a==='doneedit'){readEdit();editing=false;$('editBtn').textContent='Edit';$('editBtn').setAttribute('aria-pressed','false');render()}
   });
-  $('view').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.target.id==='addT'||e.target.id==='addM')){e.preventDefault();addToBlock();return}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.hasAttribute('data-note')){addNote(e.target.getAttribute('data-note'),e.target.value)}});
+  $('view').addEventListener('click',function(e){var n=e.target.closest('[data-edit]');if(!n||n.isContentEditable)return;e.stopPropagation();
+    n.setAttribute('data-orig',n.textContent);n.contentEditable='true';n.focus();try{var r=document.createRange();r.selectNodeContents(n);r.collapse(false);var sel=getSelection();sel.removeAllRanges();sel.addRange(r)}catch(x){}},true);
+  $('view').addEventListener('focusout',function(e){var n=e.target;if(!n.hasAttribute||!n.hasAttribute('data-edit')||!n.isContentEditable)return;
+    n.contentEditable='false';var txt=n.innerText;if(!txt.trim())n.textContent=n.getAttribute('data-orig');else if(editNote(n.getAttribute('data-edit'),txt)){}
+    if(renderWait){renderWait=false}render()});
+  $('view').addEventListener('keydown',function(e){var n=e.target;if(n.hasAttribute&&n.hasAttribute('data-edit')&&n.isContentEditable&&e.key==='Escape'){n.textContent=n.getAttribute('data-orig');n.blur();return}if(e.key==='Enter'&&(e.target.id==='addT'||e.target.id==='addM')){e.preventDefault();addToBlock();return}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.hasAttribute('data-note')){addNote(e.target.getAttribute('data-note'),e.target.value)}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&!editing)pull()});
   setInterval(function(){if(!editing&&!document.hidden)pull()},30000);
 
