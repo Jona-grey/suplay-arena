@@ -14,12 +14,19 @@
   h1{margin:0;font-size:28px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
   h1{display:flex;align-items:center;gap:.45em}
   h1 .mark{display:inline-block;width:1.05em;height:1.05em;flex:none;background:var(--ink);-webkit-mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat;mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat}
-  .card{position:relative;border-left-width:5px}
-  .card[data-st="concept"]{border-left-color:#b9b6ad}
-  .card[data-st="next"]{border-left-color:#3d5a80}
-  .card[data-st="progress"]{border-left-color:var(--red);background:#fff4f4}
-  .card[data-st="review"]{border-left-color:#e0a100;background:#fffaeb}
-  .card[data-st="done"]{border-left-color:#2e9b55;background:#f1faf4}
+  /* the left edge shows the brand (status is the column + badge) */
+  .card{position:relative;padding-left:17px}
+  .card::before{content:"";position:absolute;left:-1.5px;top:-1.5px;bottom:-1.5px;width:6px;border-radius:8px 0 0 8px;background:var(--bb,#E4E0D8)}
+  .card[data-st="progress"]{background:#fff4f4}
+  .card[data-st="review"]{background:#fffaeb}
+  .card[data-st="done"]{background:#f1faf4}
+  .bdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+  .brandwrap{position:relative}
+  .brandleg{position:absolute;right:0;top:calc(100% + 6px);z-index:6;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.08);min-width:190px;display:none}
+  .brandleg.on{display:block}
+  .brandleg p{margin:0 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .brandleg div{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px}
+  .brandleg i{width:6px;height:18px;border-radius:2px;flex:none}
   .card .st{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;align-self:flex-start;padding:3px 8px;border-radius:999px;color:#fff}
   .card[data-st="progress"] .st{background:var(--red)}
   .card[data-st="review"] .st{background:#e0a100}
@@ -182,6 +189,8 @@
   .sg .t{font-weight:700}
   .sg .m{font-size:12px;color:var(--muted)}
   .sg .why{font-size:12px;color:var(--muted);font-style:italic}
+  .sg .twin{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:6px;background:#FFF6DC;font-size:13px}
+  .sg .twin b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8a6200}
   .sg .done{font-size:12px;font-weight:700;color:#2e9b55}
   .sgf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .sgf label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
@@ -208,6 +217,7 @@
     <select id="whoSel" aria-label="Filter by person"></select>
     <button class="pill appr" id="apprBtn" type="button">Approvals<b id="apprCount">0</b></button>
     <button class="pill open" id="openOnly">Open only</button>
+    <span class="brandwrap"><button class="pill" id="brandBtn" type="button" aria-expanded="false">Brands ▾</button><span class="brandleg" id="brandLeg" role="dialog" aria-label="Brand colors"></span></span>
     <span class="count" id="count"></span>
   </div>
 
@@ -468,6 +478,16 @@
     if(fWho!=='All'&&p.lead!==fWho&&p.corner.indexOf(fWho)===-1)return false;
     return true;
   }
+  /* brand colors: muted so the board stays calm */
+  var BRANDS={'Suplay':'#1A1A1A','Morgan':'#A8322D','HIIK':'#7E8A96','Private Label':'#C9A97A'};
+  var BRAND_NAMES={'Suplay':'Suplay','Morgan':'Morgan','HIIK':'Hard to Kill','Private Label':'Private Label'};
+  function brandsOf(p){return (p.tags||[]).filter(function(t){return BRANDS[t]})}
+  (function(){var leg=document.getElementById('brandLeg'),b=document.getElementById('brandBtn');if(!leg||!b)return;
+    leg.appendChild(el('p','mono','Card edge = brand'));Object.keys(BRANDS).forEach(function(k){var r=el('div','');var sw=el('i','');sw.style.background=BRANDS[k];r.appendChild(sw);r.appendChild(document.createTextNode(BRAND_NAMES[k]));leg.appendChild(r)});
+    var r2=el('div','');var sw2=el('i','');sw2.style.background='linear-gradient(180deg,#1A1A1A 0 50%,#A8322D 50% 100%)';r2.appendChild(sw2);r2.appendChild(document.createTextNode('Two brands: split edge'));leg.appendChild(r2);
+    b.onclick=function(e){e.stopPropagation();var on=!leg.classList.contains('on');leg.classList.toggle('on',on);b.setAttribute('aria-expanded',String(on))};
+    document.addEventListener('click',function(e){if(!leg.contains(e.target)&&e.target!==b){leg.classList.remove('on');b.setAttribute('aria-expanded','false')}})})();
+
   function render(){
     var b=document.getElementById('board');b.innerHTML='';var shown=0,open=0;
     var waiting=plays.filter(function(p){return !p.x&&p.status==='Review'}).length;document.getElementById('apprCount').textContent=waiting;
@@ -484,7 +504,8 @@
         if(st==='Review'){c.appendChild(el('span','st mono','\u25d0 '+got(p).length+' of '+needN(p)+' approved'))}
         if(st==='Done'){c.appendChild(el('span','st mono','\u2713 Done'))}
         if(p.top1&&p.top1.length)c.appendChild(el('span','top1','\u2605 #1 \u00b7 '+p.top1.join(', ')));
-        c.appendChild(el('div','proj mono',p.tags.join(' · ')||'No tags'));
+        var bs=brandsOf(p);if(bs.length){var stops=[];bs.forEach(function(b,i){stops.push(BRANDS[b]+' '+(i*100/bs.length)+'%',BRANDS[b]+' '+((i+1)*100/bs.length)+'%')});c.style.setProperty('--bb',bs.length>1?'linear-gradient(180deg,'+stops.join(',')+')':BRANDS[bs[0]])}
+        var pj=el('div','proj mono');bs.forEach(function(b){var d=el('i','bdot');d.style.background=BRANDS[b];pj.appendChild(d)});pj.appendChild(document.createTextNode(p.tags.join(' · ')||'No tags'));c.appendChild(pj);
         c.appendChild(el('div','ttl',p.title));
         var f=el('div','foot');
         var ppl=el('div','people');
@@ -580,6 +601,9 @@
       }
       c.appendChild(f);if(x.why)c.appendChild(el('div','why','“'+x.why+'”'));
       var r=el('div','qact');
+      var twin=x.kind==='play'&&x.sameAs&&plays.filter(function(p){return p.id===x.sameAs&&!p.x})[0];
+      if(twin){var w=el('div','twin');w.appendChild(el('b','','Looks like a card you already have:'));w.appendChild(el('span','','\u201c'+twin.title+'\u201d'));c.appendChild(w);
+        r.appendChild(btn('btn ok mono','Merge into it',function(){act(e,x,false,read(),true)}));r.appendChild(btn('btn mono','Keep separate',function(){act(e,x,false,read())}));r.appendChild(btn('btn mono','Skip',function(){act(e,x,true,{})}));c.appendChild(r);return c}
       var add=btn('btn ok mono','Add',function(){act(e,x,false,read())}),skip=btn('btn mono','Skip',function(){act(e,x,true,{})});
       function read(){var o={};Object.keys(get).forEach(function(k){o[k]=get[k].value});if(o.tags!=null)o.tags=o.tags.split(',').map(function(t){return t.trim()}).filter(function(t){return TAGS.indexOf(t)>=0});return o}
       r.appendChild(add);r.appendChild(skip);c.appendChild(r);return c}
@@ -604,11 +628,11 @@
         INBOX=INBOX.filter(function(x){return x.id!==d.entry.id});INBOX.push(d.entry);badge();draw();
         var n=(d.entry.suggestions||[]).length;say(d.entry.error?'Still busy. Give it a minute and try again.':n?n+(n===1?' suggestion':' suggestions')+' ready below.':'Sorted. Nothing new to add from that one.',!!d.entry.error)})
       .catch(function(){say('Couldn\u2019t reach the Google Sheet. Try again.',true);b.disabled=false;b.textContent='Try again'})}
-    function act(e,x,skip,edit){if(!needMe())return;say(skip?'Skipping…':'Adding…');
-      post({action:'dropaccept',id:e.id,sid:x.sid,skip:skip,edit:edit,by:ME}).then(function(d){
+    function act(e,x,skip,edit,merge){if(!needMe())return;say(skip?'Skipping…':merge?'Merging…':'Adding…');
+      post({action:'dropaccept',id:e.id,sid:x.sid,skip:skip,edit:edit,by:ME,merge:!!merge}).then(function(d){
         if(!d.ok){say(d.error||'That didn’t work. Try again.',true);return}
         if(d.inbox)INBOX=JSON.parse(d.inbox);if(d.plays){plays=migrate(JSON.parse(d.plays));store();render()}
-        say(skip?'Skipped.':x.kind==='calendar'?'Added to the Calendar.':x.kind==='top1'?'#1 updated.':'Added to Strategy.');badge();draw();
+        say(skip?'Skipped.':merge?'Merged into the existing card.':x.kind==='calendar'?'Added to the Calendar.':x.kind==='top1'?'#1 updated.':'Added to Strategy.');badge();draw();
         if(!skip&&x.kind!=='calendar'){try{if(window.parent&&window.parent.suplayHudRefresh)window.parent.suplayHudRefresh()}catch(err){}}
       }).catch(function(){say('Couldn’t reach the Google Sheet. Try again.',true)})}
     function send(body,label){say(label||'Sorting… this can take up to a minute.');document.getElementById('mic').disabled=true;document.getElementById('dzSend').disabled=true;

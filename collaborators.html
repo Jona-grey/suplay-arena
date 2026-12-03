@@ -92,7 +92,7 @@
   var START=[
     {name:'Jona',role:'',email:'',phone:'',resp:''},
     {name:'Shayne',role:'',email:'',phone:'',resp:''},
-    {name:'Jess',role:'Customer service',email:'',phone:'',resp:''},
+    {name:'Jess',role:'Operations Director',email:'',phone:'',resp:''},
     {name:'Tyler',role:'Video content',email:'',phone:'',resp:''},
     {name:'Kagen',role:'Static content',email:'',phone:'',resp:''},
     {name:'Pear Digital',role:'',email:'',phone:'',resp:''}
@@ -101,7 +101,7 @@
   try{people=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!Array.isArray(people))people=START.map(function(p,i){p.id='p'+i;return p});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){}syncSet('collaborators',people)}
-  function pull(){syncGet('collaborators').then(function(d){if(!d.ok)return;if(d.data){people=JSON.parse(d.data);try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){}render()}else{syncSet('collaborators',people)}}).catch(function(){})}
+  function pull(){syncGet('collaborators').then(function(d){if(!d.ok)return;if(d.data){people=JSON.parse(d.data);var fix=false;people.forEach(function(p){if(p.name==='Jess'&&/^customer service$/i.test(p.role||'')){p.role='Operations Director';fix=true}});try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){}if(fix)syncSet('collaborators',people);render()}else{syncSet('collaborators',people)}}).catch(function(){})}
   document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
   function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function initials(n){return esc((n||'?').trim().split(/\s+/).map(function(w){return w[0]}).join('').slice(0,2).toUpperCase())}
