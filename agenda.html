@@ -15,21 +15,22 @@
   .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1.5px solid var(--ink);margin-bottom:18px}
   h1{margin:0;font-size:28px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:.45em}
   h1 .mark{display:inline-block;width:1.05em;height:1.05em;flex:none;background:var(--ink);-webkit-mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat;mask:url("https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/Asset%2024.png") center/contain no-repeat}
-  .banner{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 14px}
-  .banner[hidden]{display:none}
   .sub{margin-top:6px;color:var(--muted);font-size:12px}
   .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .btn{background:#fff;color:var(--ink);border:1.5px solid var(--ink);padding:10px 14px;min-height:44px;cursor:pointer;border-radius:6px;font-size:12px}
+  /* standard dashboard button (same as Calendar) */
+  .btn{background:#fff;color:var(--ink);border:1.5px solid var(--ink);padding:10px 14px;min-height:44px;cursor:pointer;border-radius:6px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.5em}
   .btn:hover{background:var(--ink);color:#fff}
   .btn.red{background:var(--red);border-color:var(--red);color:#fff}
-  .btn.red:hover{background:#c8141b;border-color:#c8141b}
+  .btn.red:hover{background:#D9141B;border-color:#D9141B}
+  .btn.sm{min-height:44px;padding:8px 12px;font-size:12px}
   .btn.ghost{border-color:var(--line)}
   .btn[disabled]{opacity:.45;pointer-events:none}
-  select.btn{padding-right:28px}
+  select,select.btn{-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='20' viewBox='0 0 14 20'%3E%3Ctext x='7' y='15' text-anchor='middle' font-family='Menlo,Consolas,monospace' font-size='16' fill='%23111111'%3E%E2%86%93%3C/text%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:14px 20px;padding-right:46px}
+  select.btn:hover{background-color:#fff;color:var(--ink)}
   .status{font-size:11px;color:var(--muted)}
 
   /* clock bar */
-  .clock{background:#0B0B0B;color:#fff;border-radius:12px;padding:16px 18px;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin-bottom:16px;position:sticky;top:0;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+  .clock{background:#0B0B0B;color:#fff;border-radius:12px;padding:16px 18px;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin-bottom:16px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
   .led{font-family:"DSEG7",ui-monospace,monospace;color:var(--led);text-shadow:0 0 10px rgba(255,59,31,.55);font-style:normal;letter-spacing:.02em;white-space:nowrap}
   .now .led{font-size:clamp(28px,4.6vw,44px)}
   .now .k,.stat .k{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#9A958C;margin-bottom:6px}
@@ -115,6 +116,49 @@
   .toast[hidden]{display:none}
   .toast a{color:#fff}
 
+  /* docked timer: shows on the side once the big clock scrolls away */
+  .dock{position:fixed;top:16px;right:16px;width:200px;background:#0B0B0B;color:#fff;border-radius:12px;padding:12px 14px 14px;z-index:15;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px}
+  .dock[hidden]{display:none}
+  .dock .dh{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .dock .dh .k{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#9A958C}
+  .dock .ic{width:32px;height:32px;border:1px solid #333;background:none;color:#fff;border-radius:6px;cursor:pointer;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .dock .ic:hover{background:#fff;color:#0B0B0B}
+  .dock .dnow{font-size:20px}
+  .dock .dt{font-size:13px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:1.25em}
+  .dock .dleft{font-size:34px}
+  .dock .dleft.warn{color:var(--warn);text-shadow:0 0 10px rgba(242,169,0,.5)}
+  .dock .dnext{font-size:11px;color:#9A958C;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .dock .dnext b{color:#fff;font-weight:600}
+  .dock .go{min-width:0;width:100%;min-height:48px}
+  .dock.mini{width:auto;padding:8px 8px 8px 14px;flex-direction:row;align-items:center;gap:10px;top:auto;bottom:16px}
+  .dock.mini .full{display:none}
+  .dock .minio{display:none}
+  .dock.mini .minio{display:inline-flex;align-items:center;gap:10px}
+  .dock.mini .dleft{font-size:22px}
+  body.docked:not(.dmini) #view,body.docked:not(.dmini) #sync{margin-right:224px}
+  @media (max-width:900px){
+    body.docked:not(.dmini) #view,body.docked:not(.dmini) #sync{margin-right:0}
+    .dock{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:12px 12px 0 0;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:6px 12px}
+    .dock .dh{order:3;width:auto}
+    .dock .dnow,.dock .dnext{display:none}
+    .dock .dt{flex:1 1 100%;order:0;-webkit-line-clamp:1}
+    .dock .dleft{font-size:26px;order:1}
+    .dock .go{width:auto;min-width:96px;order:2;min-height:44px;margin-left:auto}
+    .dock.mini{left:auto;right:12px;bottom:12px;border-radius:12px}
+    body.docked:not(.dmini) .wrap{padding-bottom:140px}
+    body.docked .toast{bottom:150px}
+  }
+  /* add to a block */
+  .addrow{display:flex;gap:8px;margin:0 0 6px}
+  .addrow .btn{border-style:dashed;border-color:var(--muted);color:var(--muted);font-size:12px}
+  .addrow .btn:hover{background:var(--ink);border-color:var(--ink);border-style:solid;color:#fff}
+  .addform{display:grid;grid-template-columns:1fr 84px auto auto;gap:8px;margin:0 0 6px}
+  .addform input{border:1.5px solid var(--ink);border-radius:6px;padding:10px;min-height:44px;width:100%;font-size:14px;background:#fff}
+  .ended .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .ended textarea{width:100%;min-height:90px;margin-top:10px;border:1.5px solid var(--line);border-radius:8px;padding:10px;font-size:14px;background:#fff;resize:vertical}
+  .ended .sent{margin-top:10px;font-size:13px;color:var(--ok);font-weight:700}
+  @media (max-width:560px){.addform{grid-template-columns:1fr 70px}.addform .btn{grid-column:auto}}
+
   @media (max-width:760px){
     .wrap{padding:18px 12px 80px}
     .clock{grid-template-columns:1fr auto;gap:12px;padding:12px 14px;border-radius:10px}
@@ -131,7 +175,6 @@
 </head>
 <body>
 <div class="wrap">
-  <img class="banner" src="https://cdn.jsdelivr.net/gh/Jona-grey/suplay-arena@main/agenda-banner.png" alt="" onerror="this.hidden=true">
   <div class="top">
     <div>
       <h1><i class="mark" aria-hidden="true"></i>Agenda</h1>
@@ -139,10 +182,10 @@
     </div>
     <div class="ctl">
       <select class="btn mono" id="pick" aria-label="Pick a meeting"></select>
-      <button class="btn mono" id="newBtn" type="button">New</button>
+      <button class="btn red mono" id="newBtn" type="button">+ New</button>
       <button class="btn mono" id="editBtn" type="button" aria-pressed="false">Edit</button>
       <button class="btn mono" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
-      <button class="btn mono" id="exportBtn" type="button">Export to Google Doc</button>
+      <button class="btn mono" id="exportBtn" type="button">Export to Google Doc ↗</button>
     </div>
   </div>
 
@@ -160,6 +203,14 @@
   <div id="view"></div>
   <div class="status mono" id="sync"></div>
 </div>
+<aside class="dock" id="dock" hidden aria-label="Meeting timer">
+  <div class="dh full"><span class="k">Now <span class="led dnow" id="dNow" style="font-size:14px;margin-left:4px">0:00</span></span><span><button class="ic" id="dMin" type="button" title="Minimize" aria-label="Minimize timer">–</button> <button class="ic" id="dUp" type="button" title="Back to the big clock" aria-label="Back to the big clock">⤢</button></span></div>
+  <div class="dt full" id="dTopic">Not started</div>
+  <div class="led dleft" id="dLeft">0:00</div>
+  <div class="dnext full" id="dNext"></div>
+  <button class="btn red go mono full" id="dGo" type="button">Start</button>
+  <span class="minio"><button class="ic" id="dMax" type="button" title="Expand" aria-label="Expand timer">⤢</button></span>
+</aside>
 <div class="toast" id="toast" hidden></div>
 <script>
 (function(){
@@ -269,7 +320,7 @@
   function setSound(){$('soundBtn').textContent=soundOn?'Sound on':'Sound off';$('soundBtn').setAttribute('aria-pressed',soundOn?'true':'false')}
 
   /* ---------- actions ---------- */
-  var editing=false,open={},showDone=false,warned={},overed={};
+  var editing=false,open={},showDone=false,warned={},overed={},adding=null,dzOpen=false;
   function startMeeting(){var m=meeting();if(!m)return;unlock();var now=Date.now();m.run={startedAt:now,cur:null};
     var first=m.topics.filter(function(t){return !t.done})[0];if(first){first.ts=now;m.run.cur=first.id;open[first.id]=true}
     save(m);render();beep(1,660)}
@@ -292,6 +343,11 @@
   function toggleDone(id){var m=meeting();var t=m.topics.filter(function(x){return x.id===id})[0];if(!t)return;
     if(m.run&&m.run.cur===id&&!m.run.endedAt){next();return}
     t.done=!t.done;if(!t.done){t.ts=null;t.te=null}save(m);render()}
+  function addToBlock(){var m=meeting(),t=($('addT').value||'').trim();if(!t){$('addT').focus();return}
+    var min=Math.max(1,Math.min(240,parseInt($('addM').value,10)||5)),k=adding||'',at=-1;
+    m.topics.forEach(function(x,i){if((x.sec||'')===k)at=i});
+    var nt={id:uid('t'),t:t,min:min,notes:'',sec:k};if(at<0)m.topics.push(nt);else m.topics.splice(at+1,0,nt);
+    adding=null;save(m);render();toast('Added to '+(k||'the list')+'.')}
   function addNote(id,txt){txt=String(txt||'').trim();if(!txt)return;var m=meeting();m.comments=m.comments||[];
     m.comments.push({id:uid('c'),at:Date.now(),by:ME||'',topic:id,t:txt});save(m);render()}
 
@@ -316,7 +372,11 @@
     var now=Date.now(),P=plan(m,now),run=m.run||{},h='';
     if(m.note)h+='<p class="sub" style="margin:0 0 12px">'+linkify(m.note)+'</p>';
     if(run.endedAt){var d=m.topics.filter(function(t){return t.done}).length;
-      h+='<div class="ended"><b>Meeting ended '+clock12(new Date(run.endedAt))+'.</b> Ran '+mins(run.endedAt-run.startedAt)+' min. '+d+' of '+m.topics.length+' topics covered. <button class="btn mono" data-act="resume" type="button" style="margin-left:8px">Keep going</button></div>'}
+      h+='<div class="ended"><b>Meeting ended '+clock12(new Date(run.endedAt))+'.</b> Ran '+mins(run.endedAt-run.startedAt)+' min. '+d+' of '+m.topics.length+' topics covered.'+
+        '<div class="acts"><button class="btn mono" data-act="export" type="button">Export to Google Doc ↗</button><button class="btn red mono" data-act="dropzone" type="button">Send to Drop Zone →</button><button class="btn mono" data-act="resume" type="button">Keep going</button></div>'+
+        (dzOpen?'<textarea id="dzExtra" placeholder="Optional: paste the Fathom transcript here so the Drop Zone sorts it with the notes."></textarea><div class="acts"><button class="btn red mono" data-act="dzsend" type="button">Send it</button><button class="btn mono" data-act="dzcancel" type="button">Cancel</button></div>':'')+
+        (m.droppedAt?'<div class="sent">Sent to the Drop Zone '+clock12(new Date(m.droppedAt))+'. Review the suggestions in Strategy.</div>':'')+
+        (m.docUrl?'<div class="sent"><a href="'+esc(m.docUrl)+'" target="_blank" rel="noopener" style="color:inherit">Open the Google Doc ↗</a></div>':'')+'</div>'}
     var cur=run.cur&&!run.endedAt?m.topics.filter(function(t){return t.id===run.cur})[0]:null;
     if(cur){
       h+='<div class="live" id="live"><div class="warnflag mono" id="warnflag">1 minute left</div><div class="lhead"><div><div class="lk mono">Now · '+esc(cur.sec||'')+'</div><h2>'+esc(cur.t)+'</h2></div>'+
@@ -325,7 +385,15 @@
     }
     var up=m.topics.filter(function(t){return !t.done&&t!==cur}),dn=m.topics.filter(function(t){return t.done}),lastSec=cur?cur.sec:null;
     if(up.length&&cur)h+='<div class="sec mono">Up next</div>';
-    up.forEach(function(t){if(t.sec&&t.sec!==lastSec){h+='<div class="sec mono">'+esc(t.sec)+'</div>';lastSec=t.sec}h+=row(m,t,P)});
+    var secs=[];m.topics.forEach(function(t){var k=t.sec||'';if(secs.indexOf(k)<0)secs.push(k)});
+    secs.forEach(function(k){
+      var items=up.filter(function(t){return (t.sec||'')===k});
+      if(k)h+='<div class="sec mono">'+esc(k)+'</div>';
+      items.forEach(function(t){h+=row(m,t,P)});
+      if(run.endedAt)return;
+      if(adding===k)h+='<div class="addform" data-sec="'+esc(k)+'"><input id="addT" placeholder="New topic"><input id="addM" type="number" min="1" max="240" inputmode="numeric" value="5" aria-label="Minutes"><button class="btn red mono" data-addsave="1" type="button">Add</button><button class="btn mono" data-act="addcancel" type="button">Cancel</button></div>';
+      else h+='<div class="addrow"><button class="btn mono" data-addsec="'+esc(k)+'" type="button">+ Add to '+(k?esc(k.split(' · ')[0]):'the list')+'</button></div>';
+    });
     if(!up.length&&!cur&&!run.endedAt&&run.startedAt)h+='<div class="empty">Every topic is checked off. Tap <b>Stop</b> to end the meeting.</div>';
     if(dn.length){h+='<div class="sec mono donehead" data-act="done">Covered ('+dn.length+') '+(showDone?'▴':'▾')+'</div>';if(showDone)dn.forEach(function(t){h+=row(m,t,P)})}
     var tot=m.topics.reduce(function(a,t){return a+(+t.min||0)},0);
@@ -390,6 +458,19 @@
       if(isOver&&!overed[cur.id]){overed[cur.id]=1;beep(3,520);buzz([400,150,400])}
       document.title=(isOver?'+':'')+mmss(Math.abs(left))+' · '+cur.t;
     }else document.title='Suplay Agenda';
+    dockTick(m,run,P,cur,now,s0);
+  }
+  function dockTick(m,run,P,cur,now,s0){
+    var d=new Date(now);$('dNow').textContent=((d.getHours()%12)||12)+':'+pad(d.getMinutes());
+    var dl=$('dLeft'),dt=$('dTopic'),dn=$('dNext'),g=$('dGo');
+    g.textContent=$('goBtn').textContent;g.className=$('goBtn').className.replace('go','go full');
+    var nx=null;if(!run.endedAt){var after=false;m.topics.forEach(function(t){if(nx||t.done)return;if(!cur){nx=t;return}if(t===cur){after=true;return}if(after)nx=t});
+      if(!nx&&cur)nx=m.topics.filter(function(t){return !t.done&&t!==cur})[0]||null}
+    if(cur&&cur.ts){var left=cur.ts+len(cur)-now;dl.textContent=(left<0?'+':'')+mmss(Math.abs(left));dl.className='led dleft'+(left<=60000?' warn':'');dt.textContent=cur.t}
+    else if(run.endedAt){dl.textContent=mmss(run.endedAt-run.startedAt);dl.className='led dleft';dt.textContent='Meeting ended'}
+    else if(!run.startedAt){var w=s0-now;dl.textContent=w>0?mmss(w):'0:00';dl.className='led dleft';dt.textContent=w>0?'Starts '+clock12(new Date(s0)):'Ready to start'}
+    else{dl.textContent=mmss(now-run.startedAt);dl.className='led dleft';dt.textContent='All topics covered'}
+    var np=nx&&P.map[nx.id];dn.innerHTML=nx?'Next: <b>'+esc(nx.t)+'</b>'+(np&&np.s?' · '+short12(np.s):''):'';
   }
   setInterval(tick,1000);
 
@@ -432,12 +513,29 @@
     list.push(m);curId=m.id;editing=true;$('editBtn').textContent='Done';$('editBtn').setAttribute('aria-pressed','true');save(m);render()};
   $('pick').onchange=function(){if(editing)readEdit();curId=this.value;store();open={};render()};
   $('exportBtn').onclick=exportDoc;
+  /* docked timer */
+  var MINI='suplay-agenda-mini',mini=false;try{mini=localStorage.getItem(MINI)==='1'}catch(e){}
+  function setMini(v){mini=v;try{localStorage.setItem(MINI,v?'1':'0')}catch(e){}$('dock').classList.toggle('mini',v);document.body.classList.toggle('dmini',v)}
+  setMini(mini);
+  if('IntersectionObserver' in window){new IntersectionObserver(function(es){var off=!es[0].isIntersecting;$('dock').hidden=!off;document.body.classList.toggle('docked',off)},{threshold:0}).observe($('clock'))}
+  $('dGo').onclick=function(){$('goBtn').click()};
+  $('dMin').onclick=function(){setMini(true)};$('dMax').onclick=function(){setMini(false)};
+  $('dUp').onclick=function(){window.scrollTo({top:0,behavior:'smooth'})};
+  /* send to the Drop Zone */
+  function sendDrop(){var m=meeting();if(!m)return;var extra=($('dzExtra')&&$('dzExtra').value.trim())||'';
+    var txt='MEETING NOTES from the Agenda tab\n\n'+asText(m)+(extra?'\n\nFATHOM TRANSCRIPT\n'+extra:'');
+    toast('Sending to the Drop Zone… this can take up to a minute.');
+    fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'drop',who:ME||'Jona',text:txt})})
+      .then(function(r){return r.json()}).then(function(d){if(d&&d.ok){m.droppedAt=Date.now();dzOpen=false;save(m);render();var n=d.entry&&d.entry.suggestions?d.entry.suggestions.length:0;toast('In the Drop Zone'+(n?' with '+n+' suggestions':'')+'. Review them in Strategy.')}else toast('The Drop Zone didn\u2019t take it'+(d&&d.error?': '+esc(d.error):'')+'.',true)})
+      .catch(function(){toast('Couldn\u2019t reach the Google Sheet. Try again.')})}
   $('view').addEventListener('click',function(e){
-    var el=e.target.closest('[data-act],[data-check],[data-toggle],[data-addnote],[data-jump],[data-mv],[data-del]');if(!el)return;
+    var el=e.target.closest('[data-act],[data-check],[data-toggle],[data-addnote],[data-jump],[data-mv],[data-del],[data-addsec],[data-addsave]');if(!el)return;
     var m=meeting();
     if(el.hasAttribute('data-check')){e.stopPropagation();toggleDone(el.getAttribute('data-check'));return}
     if(el.hasAttribute('data-addnote')){var id=el.getAttribute('data-addnote'),ta=document.querySelector('[data-note="'+id+'"]');addNote(id,ta&&ta.value);return}
     if(el.hasAttribute('data-jump')){jump(el.getAttribute('data-jump'));return}
+    if(el.hasAttribute('data-addsec')){adding=el.getAttribute('data-addsec');render();var f=$('addT');if(f)f.focus();return}
+    if(el.hasAttribute('data-addsave')){addToBlock();return}
     if(el.hasAttribute('data-toggle')){var tid=el.getAttribute('data-toggle');open[tid]=!open[tid];var b=el.parentNode.querySelector('.body');if(b)b.hidden=!open[tid];return}
     if(el.hasAttribute('data-mv')||el.hasAttribute('data-del')){readEdit();var ed=el.closest('[data-ed]'),i=-1;m.topics.forEach(function(t,k){if(t.id===ed.getAttribute('data-ed'))i=k});
       if(el.hasAttribute('data-del')){m.topics.splice(i,1)}else{var j=i+(+el.getAttribute('data-mv'));if(j>=0&&j<m.topics.length){var x=m.topics[i];m.topics[i]=m.topics[j];m.topics[j]=x}}
@@ -445,13 +543,18 @@
     var a=el.getAttribute('data-act');
     if(a==='next')next();else if(a==='plus1')addTime(1);else if(a==='plus5')addTime(5);else if(a==='resume')resume();
     else if(a==='done'){showDone=!showDone;render()}
+    else if(a==='addcancel'){adding=null;render()}
+    else if(a==='export')exportDoc();
+    else if(a==='dropzone'){dzOpen=true;render();var x=$('dzExtra');if(x)x.focus()}
+    else if(a==='dzcancel'){dzOpen=false;render()}
+    else if(a==='dzsend')sendDrop();
     else if(a==='addtopic'){readEdit();var last=m.topics[m.topics.length-1];m.topics.push({id:uid('t'),t:'New topic',min:5,notes:'',sec:last?last.sec:''});save(m);render();var ins=document.querySelectorAll('[data-ed] [data-f="t"]');if(ins.length){ins[ins.length-1].focus();ins[ins.length-1].select()}}
     else if(a==='copy'){readEdit();var c=JSON.parse(JSON.stringify(m));c.id=uid('m');c.run=null;c.comments=[];c.docUrl=null;c.docId=null;c.date=today();c.topics.forEach(function(t){t.id=uid('t');t.done=false;t.ts=null;t.te=null;t.extra=0});list.push(c);curId=c.id;save(c);render();toast('Copied. Set the date and time.')}
     else if(a==='reset'){readEdit();confirmReset();save(m);toast('Clock reset. Every topic is back on the list.');render()}
     else if(a==='delmeet'){if(live().length<2){toast('Keep at least one meeting. Edit this one instead.');return}m.x=true;curId=null;save(m);editing=false;$('editBtn').textContent='Edit';render()}
     else if(a==='doneedit'){readEdit();editing=false;$('editBtn').textContent='Edit';$('editBtn').setAttribute('aria-pressed','false');render()}
   });
-  $('view').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.hasAttribute('data-note')){addNote(e.target.getAttribute('data-note'),e.target.value)}});
+  $('view').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.target.id==='addT'||e.target.id==='addM')){e.preventDefault();addToBlock();return}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&e.target.hasAttribute('data-note')){addNote(e.target.getAttribute('data-note'),e.target.value)}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&!editing)pull()});
   setInterval(function(){if(!editing&&!document.hidden)pull()},30000);
 
