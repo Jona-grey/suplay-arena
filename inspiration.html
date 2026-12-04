@@ -263,6 +263,17 @@
   /* catch up older links a few at a time, so nothing waits on a long queue */
   function backfill(){var todo=items.filter(function(it){return !it.x&&wantsShot(it)&&!it.shot&&(it.shotTry||0)<3&&(!it.shotAt||Date.now()-it.shotAt>36e5)}).slice(0,4);
     todo.reduce(function(p,it){return p.then(function(){return takeShot(it)})},Promise.resolve())}
+  /* phones (Safari especially) and people not signed in to Jona's Google can't load drive.google.com/thumbnail.
+     Try the public Google image host first, then the old address, then the link's own preview image. */
+  function driveId(u){var m=String(u||'').match(/drive\.google\.com\/(?:thumbnail\?id=|file\/d\/|uc\?(?:export=\w+&)?id=)([\w-]{10,})/);return m?m[1]:''}
+  function picList(it,w){var out=[],add=function(u){if(u&&out.indexOf(u)<0)out.push(u)};
+    var first=picOf(it),id=(it.type==='image'&&it.file)?it.file:(driveId(first)||(first===it.shot?it.shotFile:''));
+    if(id){add('https://lh3.googleusercontent.com/d/'+id+'=w'+w);add('https://drive.google.com/thumbnail?id='+id+'&sz=w'+w)}
+    add(first);add(it.image);add(it.thumb);if(it.shot&&first!==it.shot)add(it.shot);
+    return out.filter(function(u){return /^https?:/.test(u)})}
+  function loadPic(im,list,fail){var i=0;im.referrerPolicy='no-referrer';
+    function next(){if(i>=list.length){im.onerror=null;fail&&fail();return}im.src=list[i++]}
+    im.onerror=next;next()}
   function fileIcon(it){var d=el('div','fileic');var ext=(String(it.title||'').match(/\.(\w{1,5})$/)||[0,'file'])[1].toUpperCase();d.appendChild(el('b','mono',ext));d.appendChild(el('span','',it.title||'File'));return d}
   function render(){
     drawPills();var g=$('grid');g.innerHTML='';
@@ -272,7 +283,7 @@
     list.forEach(function(it){
       var t=btn('tile','',function(){openView(it)});
       var pic=el('div','pic'),src=picOf(it);
-      if(src){var im=new Image();im.loading='lazy';im.alt=it.title||'';im.src=src;im.onerror=function(){pic.innerHTML='';pic.appendChild(it.type==='file'?fileIcon(it):el('div','site',host(it.url)||'Preview not available'))};pic.appendChild(im)}
+      if(src){var im=new Image();im.loading='lazy';im.alt=it.title||'';loadPic(im,picList(it,1200),function(){pic.innerHTML='';pic.appendChild(it.type==='file'?fileIcon(it):el('div','site',host(it.url)||'Preview not available'))});pic.appendChild(im)}
       else if(it.type==='file')pic.appendChild(fileIcon(it))
       else pic.appendChild(el('div','site',it.type==='link'?host(it.url):'Processing…'));
       if(it.type==='video')pic.appendChild(el('span','play mono','▶ Video'));
@@ -371,7 +382,7 @@
     var m=$('vMedia');m.innerHTML='';
     if(it.type==='video'&&it.file){var f=el('iframe','');f.src='https://drive.google.com/file/d/'+it.file+'/preview';f.allow='autoplay';f.title='Video';m.appendChild(f)}
     else if(it.type==='file'){m.appendChild(fileIcon(it))}
-    else if(picOf(it)){var im=new Image();im.src=it.type==='image'&&it.file?'https://drive.google.com/thumbnail?id='+it.file+'&sz=w2000':picOf(it);im.alt=it.title||'';m.appendChild(im)}
+    else if(picOf(it)){var im=new Image();im.alt=it.title||'';loadPic(im,picList(it,2000),function(){im.remove()});m.appendChild(im)}
     $('vNote').textContent=it.note||'';$('vNote').style.display=it.note?'':'none';
     $('vOpen').href=it.url;$('vOpen').textContent=it.type==='link'?'Open the link ↗':it.type==='file'?'Open the file ↗':'Open the original ↗';
     $('vDel').style.display=canRemove(it)?'':'none';drawViewTags();openDrawer($('viewDrawer'))}
