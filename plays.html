@@ -312,6 +312,18 @@
 </aside>
 
 <script>
+/* remember where you were: a refresh brings back the same filters, open card and scroll spot.
+   Kept for this browser tab only; closing the section forgets it. */
+var KEEP=(function(){var K='suplay-keep-plays.html',st={},getters=[],t=null;
+  try{st=JSON.parse(sessionStorage.getItem(K)||'{}')||{}}catch(e){st={}}
+  function save(){var o={y:window.pageYOffset||document.documentElement.scrollTop||0};getters.forEach(function(g){try{var x=g();for(var k in x)o[k]=x[k]}catch(e){}});try{sessionStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+  function soon(){clearTimeout(t);t=setTimeout(save,200)}
+  window.addEventListener('scroll',soon,{passive:true});['click','change','input','keyup'].forEach(function(ev){document.addEventListener(ev,soon,true)});
+  window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
+  function scroll(){var y=st.y||0,n=0;if(!y)return;(function go(){window.scrollTo(0,y);if(Math.abs((window.pageYOffset||0)-y)>4&&++n<20)setTimeout(go,250)})()}
+  return {state:st,track:function(g){getters.push(g)},save:save,scroll:scroll,has:function(){for(var k in st)return true;return false}}})();
+</script>
+<script>
 (function(){
   var SHEET_URL='sheet';
   var STATUSES=['Concept','Up next','In progress','Review','Done'];
@@ -552,7 +564,7 @@
       menu=mk('div','tb-menu');menu.hidden=true;menu.addEventListener('click',function(e){e.stopPropagation()});box.appendChild(menu);if(mode){drawMenu();menu.hidden=false}}
     document.addEventListener('click',close);document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
     draw();
-    return {selected:function(){return sel.slice()},redraw:draw,matches:function(tags){if(!sel.length)return true;tags=tags||[];return sel.some(function(t){return tags.indexOf(t)>=0})}};
+    return {selected:function(){return sel.slice()},set:function(a){sel=(a||[]).slice();draw()},redraw:draw,matches:function(tags){if(!sel.length)return true;tags=tags||[];return sel.some(function(t){return tags.indexOf(t)>=0})}};
   }
   var bar=TagBar(document.getElementById('projPills'),{key:'suplay-plays-pins',defaults:['Suplay','Morgan','HIIK','Product','Content'],
     tags:function(){return TAGS},brand:function(t){return BRANDS.indexOf(t)>=0},
@@ -656,6 +668,14 @@
   document.getElementById('close').onclick=close;scrim.onclick=close;
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&drawer.classList.contains('on'))close()});
   render();
+  /* refresh: bring back the filters, the open card and the scroll spot */
+  KEEP.track(function(){return {who:fWho,openOnly:openOnly,tags:bar.selected(),card:drawer.classList.contains('on')&&current?current.id:null}});
+  (function(){var s=KEEP.state;if(!KEEP.has())return;
+    if(s.who&&s.who!=='All'){fWho=s.who;ws.value=s.who}
+    if(s.openOnly){openOnly=true;oo.classList.add('on')}
+    if(s.tags&&s.tags.length)bar.set(s.tags);
+    render();KEEP.scroll();
+    var n=0;(function reopen(){if(!s.card)return;var p=plays.find(function(x){return x.id===s.card});if(p){openPlay(p);return}if(++n<20)setTimeout(reopen,500)})()})();
 
   // ================= Drop Zone =================
   (function(){
@@ -668,6 +688,8 @@
     function shut(){layer.classList.remove('on');layer.setAttribute('aria-hidden','true');document.body.style.overflow='';stopRec(true)}
     document.getElementById('dzBtn').onclick=function(){if(!needMe())return;open()};
     document.getElementById('dzClose').onclick=shut;
+    KEEP.track(function(){return {dz:layer.classList.contains('on')}});
+    if(KEEP.state.dz&&ME)setTimeout(open,300);
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&layer.classList.contains('on'))shut()});
     document.getElementById('dzAll').onchange=draw;
     function when(iso){var d=new Date(iso);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}

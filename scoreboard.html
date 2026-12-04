@@ -76,6 +76,18 @@
   <div id="body"><p class="muted">Loading the numbers…</p></div>
 </div>
 <script>
+/* remember where you were: a refresh brings back the same filters, open card and scroll spot.
+   Kept for this browser tab only; closing the section forgets it. */
+var KEEP=(function(){var K='suplay-keep-scoreboard.html',st={},getters=[],t=null;
+  try{st=JSON.parse(sessionStorage.getItem(K)||'{}')||{}}catch(e){st={}}
+  function save(){var o={y:window.pageYOffset||document.documentElement.scrollTop||0};getters.forEach(function(g){try{var x=g();for(var k in x)o[k]=x[k]}catch(e){}});try{sessionStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+  function soon(){clearTimeout(t);t=setTimeout(save,200)}
+  window.addEventListener('scroll',soon,{passive:true});['click','change','input','keyup'].forEach(function(ev){document.addEventListener(ev,soon,true)});
+  window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
+  function scroll(){var y=st.y||0,n=0;if(!y)return;(function go(){window.scrollTo(0,y);if(Math.abs((window.pageYOffset||0)-y)>4&&++n<20)setTimeout(go,250)})()}
+  return {state:st,track:function(g){getters.push(g)},save:save,scroll:scroll,has:function(){for(var k in st)return true;return false}}})();
+</script>
+<script>
 (function(){
   var SYNC_URL='https://script.google.com/macros/s/AKfycbwY13RdgnES5r9QLyrGDzKaA2G-iGcWfPHvKt59vq14Ck75VSOkjYMmBIEQtPvSy-vSsA/exec',SYNC_KEY='suplay-backhalls';
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -148,6 +160,9 @@
     document.onkeydown=function(e){if(!document.querySelector('.pinpad'))return;if(/^\d$/.test(e.key)&&val.length<10){val+=e.key;draw()}else if(e.key==='Backspace'){val=val.slice(0,-1);draw()}else if(e.key==='Enter'&&val){PIN=val;m.textContent='Checking\u2026';load(false)}}}
   document.getElementById('reload').onclick=function(){document.getElementById('body').style.opacity=.5;load(true)};setView(VIEW);load();
 })();
+
+/* refresh: back to the same scroll spot */
+setTimeout(function(){KEEP.scroll()},400);
 </script>
 </body>
 </html>

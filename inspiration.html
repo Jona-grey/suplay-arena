@@ -170,6 +170,18 @@
 </aside>
 
 <script>
+/* remember where you were: a refresh brings back the same filters, open card and scroll spot.
+   Kept for this browser tab only; closing the section forgets it. */
+var KEEP=(function(){var K='suplay-keep-inspiration.html',st={},getters=[],t=null;
+  try{st=JSON.parse(sessionStorage.getItem(K)||'{}')||{}}catch(e){st={}}
+  function save(){var o={y:window.pageYOffset||document.documentElement.scrollTop||0};getters.forEach(function(g){try{var x=g();for(var k in x)o[k]=x[k]}catch(e){}});try{sessionStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+  function soon(){clearTimeout(t);t=setTimeout(save,200)}
+  window.addEventListener('scroll',soon,{passive:true});['click','change','input','keyup'].forEach(function(ev){document.addEventListener(ev,soon,true)});
+  window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
+  function scroll(){var y=st.y||0,n=0;if(!y)return;(function go(){window.scrollTo(0,y);if(Math.abs((window.pageYOffset||0)-y)>4&&++n<20)setTimeout(go,250)})()}
+  return {state:st,track:function(g){getters.push(g)},save:save,scroll:scroll,has:function(){for(var k in st)return true;return false}}})();
+</script>
+<script>
 (function(){
   var TAGS=['Graphic Design','Product Design','Event Design','Marketing / Advertising'];
   var BRANDS=['Suplay','Morgan','HIIK','Private Label'];
@@ -238,7 +250,7 @@
       menu=mk('div','tb-menu');menu.hidden=true;menu.addEventListener('click',function(e){e.stopPropagation()});box.appendChild(menu);if(mode){drawMenu();menu.hidden=false}}
     document.addEventListener('click',close);document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
     draw();
-    return {selected:function(){return sel.slice()},redraw:draw,matches:function(tags){if(!sel.length)return true;tags=tags||[];return sel.some(function(t){return tags.indexOf(t)>=0})}};
+    return {selected:function(){return sel.slice()},set:function(a){sel=(a||[]).slice();draw()},redraw:draw,matches:function(tags){if(!sel.length)return true;tags=tags||[];return sel.some(function(t){return tags.indexOf(t)>=0})}};
   }
   var q='',fWho='All';
   var bar=TagBar($('tagPills'),{key:'suplay-inspo-pins',defaults:['Graphic Design','Product Design','Event Design','Marketing / Advertising'],
@@ -397,6 +409,14 @@
   $('vDel').onclick=function(){if(!cur||!canRemove(cur))return;var id=cur.id;cur.x=true;save(null,id);render();closeDrawer();toast('Removed. The file stays in the Drive folder.')};
 
   render();
+  /* refresh: bring back the filters, search, the open piece and the scroll spot */
+  KEEP.track(function(){var v=$('viewDrawer');return {who:fWho,q:$('search').value,tags:bar.selected(),view:v&&v.classList.contains('on')&&cur?cur.id:null}});
+  (function(){var s=KEEP.state;if(!KEEP.has())return;
+    if(s.tags&&s.tags.length)bar.set(s.tags);
+    if(s.q){$('search').value=s.q;q=s.q.trim().toLowerCase()}
+    if(s.who&&s.who!=='All'){fWho=s.who}
+    render();if(s.who&&s.who!=='All')$('whoSel').value=s.who;KEEP.scroll();
+    var n=0;(function reopen(){if(!s.view)return;var it=items.filter(function(x){return x.id===s.view&&!x.x})[0];if(it){openView(it);return}if(++n<20)setTimeout(reopen,500)})()})();
 })();
 </script>
 </body>
