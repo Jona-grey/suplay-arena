@@ -115,6 +115,7 @@
   .donehead{cursor:pointer;user-select:none}
 .demobar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF6DA;border:2px dashed #D9A400;border-radius:12px;padding:14px 18px;margin:0 0 14px}
 .lockn{margin-top:10px;font-size:13px;color:var(--muted)}
+.linkbtn{border:0;background:none;padding:6px 0;margin-left:6px;font:inherit;color:var(--red);text-decoration:underline;cursor:pointer}
 .bulk{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 0;padding:8px 10px;background:#fff;border:1.5px solid var(--line);border-radius:10px}
 .bulk .selall{display:flex;align-items:center;gap:10px;border:0;background:none;cursor:pointer;min-height:44px;padding:0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
 .bulk .selall i{width:20px;height:20px;border:2px solid var(--ink);border-radius:5px;display:block;position:relative}
@@ -418,7 +419,7 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
     var t=m.topics.filter(function(x){return x.id===id})[0];if(!t)return;t.done=false;t.ts=now;t.te=null;m.run.cur=id;open[id]=true;delete warned[id];delete overed[id];save(m);render();window.scrollTo({top:0,behavior:'smooth'})}
   function addTime(n){var m=meeting();if(!m||!m.run)return;var t=m.topics.filter(function(x){return x.id===m.run.cur})[0];if(!t)return;t.extra=(+t.extra||0)+n;delete warned[t.id];delete overed[t.id];save(m);render()}
   /* apply the chosen action to the selected topics */
-  var sel={};
+  var sel={},delSure=null,delT=null;
   function applyBulk(act){var m=meeting();if(!m||!act)return;var ids=m.topics.filter(function(t){return sel[t.id]}).map(function(t){return t.id});
     if(act==='clear'){sel={};render();return}
     if(!ids.length){toast('Tick some topics first.');return}
@@ -506,7 +507,7 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
     if(run.endedAt){var d=m.topics.filter(function(t){return t.done}).length;
       h+='<div class="ended"><b>✓ Meeting complete '+clock12(new Date(run.endedAt))+'.</b> Ran '+mins(run.endedAt-run.startedAt)+' min. '+d+' of '+m.topics.length+' topics covered.'+
         '<div class="acts">'+(m.demo?'<button class="btn mono" data-act="resume" type="button">Reopen</button><button class="btn red mono" data-act="deldemo" type="button">Delete demo</button>':
-          (m.closed?'':'<button class="btn red mono" data-act="close" type="button">Close + file it ✓</button>')+'<button class="btn mono" data-act="export" type="button">Export to Google Doc ↗</button><button class="btn mono" data-act="dropzone" type="button">Send to Drop Zone →</button>'+(m.closed?'':'<button class="btn mono" data-act="resume" type="button">Reopen</button>')+'<button class="btn mono" data-act="again" type="button">Run it again (new run)</button><button class="btn mono" data-act="demo" type="button">Demo run</button>')+'</div>'+(m.closed&&!m.demo?'<div class="lockn">Filed and locked. Run it again starts a new run; this one stays as it is.</div>':'')+
+          (m.closed?'':'<button class="btn red mono" data-act="close" type="button">Close + file it ✓</button>')+'<button class="btn mono" data-act="export" type="button">Export to Google Doc ↗</button><button class="btn mono" data-act="dropzone" type="button">Send to Drop Zone →</button>'+(m.closed?'':'<button class="btn mono" data-act="resume" type="button">Reopen</button>')+'<button class="btn mono" data-act="again" type="button">Run it again (new run)</button><button class="btn mono" data-act="demo" type="button">Demo run</button>')+'</div>'+(m.closed&&!m.demo?'<div class="lockn">Filed and locked. Run it again starts a new run; this one stays as it is. <button class="linkbtn" data-act="delpast" type="button">'+(delSure===m.id?'Tap again to delete it for everyone':'Delete this meeting')+'</button></div>':'')+
         (dzOpen?'<textarea id="dzExtra" placeholder="Optional: paste the Fathom transcript here so the Drop Zone sorts it with the notes."></textarea><div class="acts"><button class="btn red mono" data-act="dzsend" type="button">Send it</button><button class="btn mono" data-act="dzcancel" type="button">Cancel</button></div>':'')+
         (m.droppedAt?'<div class="sent">Sent to the Drop Zone '+clock12(new Date(m.droppedAt))+'. Review the suggestions in Strategy.</div>':'')+
         (m.docUrl?'<div class="sent"><a href="'+esc(m.docUrl)+'" target="_blank" rel="noopener" style="color:inherit">Open the Google Doc ↗</a></div>':'')+'</div>'}
@@ -676,7 +677,7 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
   $('view').addEventListener('click',function(e){
     var el=e.target.closest('[data-card],[data-act],[data-check],[data-toggle],[data-addnote],[data-jump],[data-mv],[data-del],[data-addsec],[data-addsave]');if(!el)return;
     var m=meeting();
-    if(m&&m.closed&&!m.demo){var aa=el.getAttribute('data-act');if(!el.hasAttribute('data-toggle')&&['back','again','demo','export','dropzone','dzsend','dzcancel','done'].indexOf(aa)<0){toast('This meeting is filed and locked. Tap Run it again to start a new run.');return}}
+    if(m&&m.closed&&!m.demo){var aa=el.getAttribute('data-act');if(!el.hasAttribute('data-toggle')&&['back','again','demo','export','dropzone','dzsend','dzcancel','done','delpast'].indexOf(aa)<0){toast('This meeting is filed and locked. Tap Run it again to start a new run.');return}}
     if(m&&m.demo&&el.hasAttribute('data-card')){toast('Demo run: card changes aren\u2019t saved.');return}
     if(el.hasAttribute('data-card')){var cid=el.getAttribute('data-card'),k=el.getAttribute('data-k'),v=el.getAttribute('data-v');
       updateCard(cid,function(c){if((c[k]||'')===v&&k!=='status')c[k]='';else c[k]=v},'Strategy card updated.');return}
@@ -698,6 +699,8 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
     else if(a==='back'){curId=null;open={};render();window.scrollTo({top:0,behavior:'smooth'})}
     else if(a==='again'){if(editing)readEdit();newRun(m,false)}
     else if(a==='demo'){if(editing)readEdit();newRun(m,true)}
+    else if(a==='delpast'){if(delSure!==m.id){delSure=m.id;render();clearTimeout(delT);delT=setTimeout(function(){delSure=null;render()},4000);return}
+      delSure=null;m.x=true;save(m);curId=null;open={};render();window.scrollTo({top:0,behavior:'smooth'});toast('Meeting deleted.')}
     else if(a==='deldemo'){m.x=true;store();curId=null;open={};editing=false;$('editBtn').textContent='Edit';$('editBtn').setAttribute('aria-pressed','false');render();toast('Demo deleted.')}
     else if(a==='export')exportDoc();
     else if(a==='dropzone'){dzOpen=true;render();var x=$('dzExtra');if(x)x.focus()}
