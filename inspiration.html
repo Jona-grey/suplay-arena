@@ -189,7 +189,7 @@
   function flush(){var list=Object.keys(pend).map(function(k){return pend[k]}),del=pendDel.slice();pend={};pendDel=[];
     post({action:'merge',name:'inspo',items:list,deleted:del}).then(function(d){if(d&&d.ok&&d.data&&!Object.keys(pend).length){items=JSON.parse(d.data);store();render()}}).catch(function(){toast('Couldn’t reach the Google Sheet. It will retry.');})}
   function save(it,del){if(it){it.u=Date.now();pend[it.id]=it}if(del)pendDel.push(del);store();clearTimeout(syncT);syncT=setTimeout(flush,400)}
-  function pull(){fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name=inspo').then(function(r){return r.json()}).then(function(d){if(d.ok&&d.data&&!Object.keys(pend).length){items=JSON.parse(d.data);store();render()}if(!pull.did){pull.did=1;setTimeout(backfill,1500)}}).catch(function(){})}
+  function pull(){fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name=inspo').then(function(r){return r.json()}).then(function(d){if(d.ok&&d.data&&!Object.keys(pend).length){items=JSON.parse(d.data);store();render()}if(!pull.did){pull.did=1;setTimeout(socialFix,1500);setTimeout(backfill,1500)}}).catch(function(){})}
   pull();document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
 
   // ---------- helpers ----------
@@ -274,6 +274,14 @@
   function loadPic(im,list,fail){var i=0;im.referrerPolicy='no-referrer';
     function next(){if(i>=list.length){im.onerror=null;fail&&fail();return}im.src=list[i++]}
     im.onerror=next;next()}
+  /* social posts saved before Dec 4 point at picture links that expire; fetch a kept copy once */
+  var fixing={};
+  function socialFix(){var todo=items.filter(function(it){return !it.x&&it.type==='link'&&it.url&&!wantsShot(it)&&!/youtu/i.test(host(it.url))&&!driveId(it.image)&&(it.imgTry||0)<3&&(!it.imgAt||Date.now()-it.imgAt>36e5)}).slice(0,4);
+    todo.reduce(function(p,it){return p.then(function(){if(fixing[it.id])return;fixing[it.id]=1;
+      return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=preview&url='+encodeURIComponent(it.url)).then(function(r){return r.json()}).then(function(d){
+        var cur=items.filter(function(x){return x.id===it.id})[0]||it;
+        if(d&&d.ok&&d.image&&driveId(d.image)){cur.image=d.image;if(!cur.title&&d.title)cur.title=d.title}else{cur.imgTry=(cur.imgTry||0)+1;cur.imgAt=Date.now()}
+        save(cur);render()}).catch(function(){}).then(function(){delete fixing[it.id]})})},Promise.resolve())}
   function fileIcon(it){var d=el('div','fileic');var ext=(String(it.title||'').match(/\.(\w{1,5})$/)||[0,'file'])[1].toUpperCase();d.appendChild(el('b','mono',ext));d.appendChild(el('span','',it.title||'File'));return d}
   function render(){
     drawPills();var g=$('grid');g.innerHTML='';
