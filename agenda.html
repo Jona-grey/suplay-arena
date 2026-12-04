@@ -173,6 +173,12 @@
   .dec button.on.hi{background:var(--red);border-color:var(--red)}
   .linkchip{display:inline-block;font-size:9px;letter-spacing:.12em;border:1px solid var(--line);border-radius:4px;padding:1px 5px;margin-left:6px;color:var(--muted);vertical-align:2px}
   .ed select{border:1.5px solid var(--line);border-radius:8px;padding:10px;min-height:44px;width:100%;background-color:#fff;font-size:14px}
+  /* past meetings are read-only; with no meeting open, the clock hides */
+  .pastbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--ink);border-radius:10px;padding:10px 14px;margin-bottom:12px;background:var(--soft);font-size:14px}
+  body.past #clock,body.nomeet #clock,body.past .dock,body.nomeet .dock{display:none!important}
+  body.past .addnote,body.past .addrow,body.past .addform,body.past .tbtns,body.past .dec,body.past .chk{display:none!important}
+  body.past .row{grid-template-columns:1fr auto;padding-left:14px}
+  body.past #view,body.past #sync,body.nomeet #view,body.nomeet #sync{margin-right:0!important}
   /* add to a block */
   .addrow{display:flex;gap:8px;margin:0 0 6px}
   .addrow .btn{border-style:dashed;border-color:var(--muted);color:var(--muted);font-size:12px}
@@ -274,9 +280,10 @@
   SEED.forEach(function(s){if(!list.some(function(m){return m.id===s.id}))list.push(JSON.parse(JSON.stringify(s)))});
   var curId=null;try{curId=localStorage.getItem(CUR)}catch(e){}
   function live(){return list.filter(function(m){return !m.x})}
-  function meeting(){var L=live();var m=L.filter(function(x){return x.id===curId})[0];if(!m){m=pickDefault(L);curId=m&&m.id}return m}
-  function pickDefault(L){var t=today();var s=L.slice().sort(function(a,b){return (a.date+a.start).localeCompare(b.date+b.start)});
-    return s.filter(function(m){return m.date>=t&&!(m.run&&m.run.endedAt)})[0]||s[s.length-1]}
+  function meeting(){var L=live();var m=L.filter(function(x){return x.id===curId})[0];if(!m){m=pickDefault(L);curId=m?m.id:null}return m||null}
+  /* open meetings come first; closed ones live under Past meetings */
+  function pickDefault(L){var t=today();var s=L.filter(function(m){return !m.closed}).sort(function(a,b){return (a.date+a.start).localeCompare(b.date+b.start)});
+    return s.filter(function(m){return m.date>=t&&!(m.run&&m.run.endedAt)})[0]||s.filter(function(m){return !(m.run&&m.run.endedAt)})[0]||s[s.length-1]||null}
   function store(){try{localStorage.setItem(KEY,JSON.stringify(list));if(curId)localStorage.setItem(CUR,curId)}catch(e){}}
   var pend={},syncT=null,canSync=true;
   function save(m){if(m){m.u=Date.now();pend[m.id]=m}store();clearTimeout(syncT);syncT=setTimeout(flush,500)}
@@ -361,7 +368,7 @@
   function stopMeeting(quiet){var m=meeting();if(!m||!m.run||m.run.endedAt)return;var now=Date.now();
     var cur=m.topics.filter(function(t){return t.id===m.run.cur})[0];if(cur&&cur.ts&&!cur.done){cur.te=now}
     m.run.endedAt=now;m.run.cur=null;save(m);render();if(!quiet)toast('Meeting complete at '+clock12(new Date(now))+'. Send it to the Drop Zone or export it when you’re ready.')}
-  function resume(){var m=meeting();if(!m||!m.run)return;unlock();m.run.endedAt=null;var nx=m.topics.filter(function(t){return !t.done})[0];if(nx){nx.ts=Date.now();m.run.cur=nx.id}save(m);render()}
+  function resume(){var m=meeting();if(!m||!m.run)return;m.closed=null;unlock();m.run.endedAt=null;var nx=m.topics.filter(function(t){return !t.done})[0];if(nx){nx.ts=Date.now();m.run.cur=nx.id}save(m);render()}
   function next(){var m=meeting();if(!m||!m.run)return;var now=Date.now();
     var i=-1;m.topics.forEach(function(t,k){if(t.id===m.run.cur)i=k});
     if(i>=0){m.topics[i].done=true;m.topics[i].te=now;open[m.topics[i].id]=false}
@@ -400,7 +407,11 @@
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function linkify(s){return esc(s).replace(/(https?:\/\/[^\s<]+)/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+(u.length>60?u.slice(0,57)+'…':u)+'</a>'})}
   function picker(){var p=$('pick'),m=meeting();p.innerHTML='';
-    live().slice().sort(function(a,b){return (b.date+b.start).localeCompare(a.date+a.start)}).forEach(function(x){var o=document.createElement('option');o.value=x.id;o.textContent=(x.run&&x.run.endedAt?'✓ ':'')+dateLabel(x)+' · '+x.title;if(m&&x.id===m.id)o.selected=true;p.appendChild(o)})}
+    var L=live(),up=L.filter(function(x){return !x.closed}).sort(function(a,b){return (a.date+a.start).localeCompare(b.date+b.start)}),past=L.filter(function(x){return x.closed}).sort(function(a,b){return (b.date+b.start).localeCompare(a.date+a.start)});
+    function opt(x,parent){var o=document.createElement('option');o.value=x.id;o.textContent=(x.run&&x.run.endedAt?'✓ ':'')+dateLabel(x)+' · '+x.title;if(m&&x.id===m.id)o.selected=true;parent.appendChild(o)}
+    if(!m){var o0=document.createElement('option');o0.value='';o0.textContent='No upcoming meeting';o0.selected=true;p.appendChild(o0)}
+    if(up.length){var g1=document.createElement('optgroup');g1.label='Upcoming';up.forEach(function(x){opt(x,g1)});p.appendChild(g1)}
+    if(past.length){var g2=document.createElement('optgroup');g2.label='Past meetings';past.forEach(function(x){opt(x,g2)});p.appendChild(g2)}}
   function noteBlock(m,t){
     var added=liveNotes(m).filter(function(c){return c.topic===t.id});
     var h='',c=cardOf(t);
@@ -430,13 +441,15 @@
     if(foc){var f=document.querySelector('#view [data-note="'+foc+'"]')||document.getElementById(foc);if(f){f.focus();try{if(pos!=null)f.setSelectionRange(pos,pos)}catch(e){}}}}
   function paint(){
     picker();var m=meeting(),v=$('view');
-    if(!m){v.innerHTML='<div class="empty"><b>No meetings yet.</b><br>Tap New to set one up.</div>';tick();return}
+    document.body.classList.toggle('past',!!(m&&m.closed));document.body.classList.toggle('nomeet',!m);
+    if(!m){v.innerHTML='<div class="empty"><b>No upcoming meetings.</b><br>Tap <b>+ New</b> to set one up. Finished meetings are under <b>Past meetings</b> in the menu above.</div>';tick();return}
     if(editing){renderEdit(m);tick();return}
     var now=Date.now(),P=plan(m,now),run=m.run||{},h='';
+    if(m.closed)h+='<div class="pastbar"><span><b>Past meeting</b> · '+dateLabel(m)+(run.startedAt&&run.endedAt?' · ran '+mins(run.endedAt-run.startedAt)+' min':'')+'</span><button class="btn mono" data-act="back" type="button">← Back to upcoming</button></div>';
     if(m.note)h+='<p class="sub" style="margin:0 0 12px">'+linkify(m.note)+'</p>';
     if(run.endedAt){var d=m.topics.filter(function(t){return t.done}).length;
       h+='<div class="ended"><b>✓ Meeting complete '+clock12(new Date(run.endedAt))+'.</b> Ran '+mins(run.endedAt-run.startedAt)+' min. '+d+' of '+m.topics.length+' topics covered.'+
-        '<div class="acts"><button class="btn mono" data-act="export" type="button">Export to Google Doc ↗</button><button class="btn red mono" data-act="dropzone" type="button">Send to Drop Zone →</button><button class="btn mono" data-act="resume" type="button">Reopen</button><button class="btn mono" data-act="again" type="button">Run it again (new copy)</button></div>'+
+        '<div class="acts">'+(m.closed?'':'<button class="btn red mono" data-act="close" type="button">Close + file it ✓</button>')+'<button class="btn mono" data-act="export" type="button">Export to Google Doc ↗</button><button class="btn mono" data-act="dropzone" type="button">Send to Drop Zone →</button><button class="btn mono" data-act="resume" type="button">Reopen</button><button class="btn mono" data-act="again" type="button">Run it again (new copy)</button></div>'+
         (dzOpen?'<textarea id="dzExtra" placeholder="Optional: paste the Fathom transcript here so the Drop Zone sorts it with the notes."></textarea><div class="acts"><button class="btn red mono" data-act="dzsend" type="button">Send it</button><button class="btn mono" data-act="dzcancel" type="button">Cancel</button></div>':'')+
         (m.droppedAt?'<div class="sent">Sent to the Drop Zone '+clock12(new Date(m.droppedAt))+'. Review the suggestions in Strategy.</div>':'')+
         (m.docUrl?'<div class="sent"><a href="'+esc(m.docUrl)+'" target="_blank" rel="noopener" style="color:inherit">Open the Google Doc ↗</a></div>':'')+'</div>'}
@@ -466,7 +479,7 @@
   function row(m,t,P){
     var p=P.map[t.id]||{},run=m.run||{},added=liveNotes(m).filter(function(c){return c.topic===t.id}).length,has=!!t.notes||added>0;
     var orig=plan({date:m.date,start:m.start,topics:m.topics,run:null},0).map[t.id]||{};
-    var shifted=p.proj&&orig.s&&Math.abs(p.s-orig.s)>=60000;
+    var shifted=!m.closed&&p.proj&&orig.s&&Math.abs(p.s-orig.s)>=60000;
     var w=p.s?'<b'+(shifted?' class="shift"':'')+'>'+short12(p.s)+'–'+short12(p.e)+'</b>':'';
     var canJump=run.startedAt&&!run.endedAt&&!t.done;
     return '<div class="topic'+(t.done?' done':'')+'" data-id="'+t.id+'"><div class="row" data-toggle="'+t.id+'"><button class="chk" data-check="'+t.id+'" type="button" aria-label="Check off '+esc(t.t)+'"><i></i></button>'+
@@ -580,7 +593,7 @@
   $('editBtn').onclick=function(){if(editing)readEdit();editing=!editing;this.setAttribute('aria-pressed',editing?'true':'false');this.textContent=editing?'Done':'Edit';render()};
   $('newBtn').onclick=function(){var d=new Date(Date.now()+3600000);var m={id:uid('m'),title:'New meeting',date:today(),start:pad(d.getHours())+':00',with:'',u:Date.now(),comments:[],topics:[{id:uid('t'),t:'First topic',min:5,notes:''}]};
     list.push(m);curId=m.id;editing=true;$('editBtn').textContent='Done';$('editBtn').setAttribute('aria-pressed','true');save(m);render()};
-  $('pick').onchange=function(){if(editing)readEdit();curId=this.value;store();open={};render()};
+  $('pick').onchange=function(){if(!this.value)return;if(editing)readEdit();curId=this.value;store();open={};render()};
   $('exportBtn').onclick=exportDoc;
   $('dzBtn').onclick=function(){var m=meeting();if(!m)return;if(m.run&&m.run.startedAt&&!m.run.endedAt)stopMeeting(true);if(m.run&&m.run.endedAt){dzOpen=true;render();var x=$('dzExtra');if(x){x.scrollIntoView({block:'center'});x.focus()}}else{if(editing)readEdit();sendDrop()}};
   /* docked timer */
@@ -616,6 +629,8 @@
     if(a==='next')next();else if(a==='plus1')addTime(1);else if(a==='plus5')addTime(5);else if(a==='resume')resume();
     else if(a==='done'){showDone=!showDone;render()}
     else if(a==='addcancel'){adding=null;render()}
+    else if(a==='close'){m.closed=Date.now();save(m);curId=null;open={};dzOpen=false;render();window.scrollTo({top:0,behavior:'smooth'});toast('Filed under Past meetings. You can open it anytime from the menu.')}
+    else if(a==='back'){curId=null;open={};render();window.scrollTo({top:0,behavior:'smooth'})}
     else if(a==='again'){var c=JSON.parse(JSON.stringify(m));c.id=uid('m');c.run=null;c.comments=[];c.docUrl=null;c.droppedAt=null;c.date=today();c.topics.forEach(function(t){t.id=uid('t');t.done=false;t.ts=null;t.te=null;t.extra=0});list.push(c);curId=c.id;save(c);render();toast('Fresh copy ready. Set the date and time in Edit. The finished meeting is saved, marked ✓.')}
     else if(a==='export')exportDoc();
     else if(a==='dropzone'){dzOpen=true;render();var x=$('dzExtra');if(x)x.focus()}
