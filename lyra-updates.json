@@ -1,32 +1,68 @@
 {
- "id": "team-app-2026-12-04",
- "title": "Team app plan + Gen 2 inspiration (share to app)",
+ "id": "shayne-2026-12-07",
+ "title": "Shayne's 4 items (Dec 7 text)",
  "changes": [
   {
-   "op": "update",
-   "id": "pmx84hjfv2",
-   "say": "Dashboard logins becomes the Team app project (logins + real app + GitHub connected)",
-   "set": {
-    "title": "Team app: logins + tap-to-open app on every phone"
-   },
-   "addNote": "Dec 4 plan (Jona + Lyra): one project, next week. 1) Move the dashboard shell off Squarespace onto GitHub, where the section pages already live; pages and the Google Sheet stay the same. 2) Make it an installable app: Suplay icon, full screen, no browser bar, fresh sync every time it opens. 3) Build the logins in at the same time. 4) Connect GitHub so Lyra uploads approved changes directly; Jona tests and approves before anything ships. Everyone's app updates on its own, no reinstalling. Squarespace keeps the public pages. Public app for parents, coaches and athletes is a separate product for later (app stores), not this card."
-  },
-  {
    "op": "add",
-   "say": "New: Team app Gen 2, share straight to the Inspiration board + import Instagram saves",
+   "say": "New: \"I make boys cry\" shirt",
    "card": {
-    "title": "Team app Gen 2: share to Inspiration + import Instagram saves",
+    "title": "\"I make boys cry\" shirt",
     "tags": [
-     "Dashboard"
+     "Suplay",
+     "Design Development",
+     "Girls Product Development"
     ],
-    "status": "Concept",
+    "status": "Up next",
     "lead": "Jona",
     "corner": [
      "Shayne"
     ],
-    "prio": "Medium",
-    "notes": "Dec 4 (Jona): after the Team app exists. 1) Share to app: from Instagram, Facebook or any website, tap Share and pick the Suplay app; it lands in the Inspiration board (Android: built into the app; iPhone: a one-time Shortcut, then one tap). 2) One-time import: Jona and Shayne each download their Instagram data (JSON, includes saved posts and collections with links); Lyra sorts everything into the board, keeping the collection names. 3) Organize the board deeper: filter by format (static, video, carousel) and by source (Instagram, Facebook, website). Keep it really simple. Open question: Instagram doesn't always tell us if a post is a single image or a carousel without opening it."
+    "prio": "High",
+    "notes": "Dec 7 (Shayne, by text): we need an \"I make boys cry\" shirt."
    }
+  },
+  {
+   "op": "add",
+   "say": "New: finalize Christmas bundles + a very limited Christmas edition shirt",
+   "card": {
+    "title": "Finalize Christmas bundles + very limited Christmas edition shirt",
+    "tags": [
+     "Suplay",
+     "Product",
+     "Marketing"
+    ],
+    "status": "Up next",
+    "lead": "Shayne",
+    "corner": [
+     "Jona"
+    ],
+    "prio": "Super high",
+    "notes": "Dec 7 (Shayne, by text): finalize the Christmas bundles; also a VERY LIMITED Christmas edition shirt, like the Grinch one Shayne suggested. Has to land before the Christmas shipping cutoff (see the hoodie sale card). Note: keep the design original (no Grinch character or name, it's Dr. Seuss IP)."
+   }
+  },
+  {
+   "op": "add",
+   "say": "New: 2 Christmas content pieces a week",
+   "card": {
+    "title": "Outline 2 Christmas content pieces a week",
+    "tags": [
+     "Suplay",
+     "Content"
+    ],
+    "status": "Up next",
+    "lead": "Jona",
+    "corner": [
+     "Shayne"
+    ],
+    "prio": "Super high",
+    "notes": "Dec 7 (Shayne, by text): outline 2 content pieces a week focused on Christmas. Fold into Tyler's 3 pieces a week where it fits."
+   }
+  },
+  {
+   "op": "update",
+   "id": "p10",
+   "say": "10 stickers: Shayne is asking for them",
+   "addNote": "Dec 7 (Shayne, by text): \"I need stickers. Stickers. Stickers. Stickers.\""
   }
  ]
 }
