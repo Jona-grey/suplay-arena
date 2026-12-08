@@ -196,6 +196,11 @@ body.past .bulk{display:none!important}
   body.past #view,body.past #sync,body.nomeet #view,body.nomeet #sync{margin-right:0!important}
   /* add to a block */
   .addrow{display:flex;gap:8px;margin:0 0 6px}
+  .qadd{display:grid;grid-template-columns:1fr 72px auto;gap:8px;margin:16px 0 0}
+  .qadd input{border:1.5px solid var(--ink);border-radius:8px;padding:10px 12px;min-height:44px;width:100%;font-size:15px;background:#fff}
+  .qnote{font-size:12px;color:var(--muted);margin:6px 2px 0}
+  @media (max-width:560px){.qadd{grid-template-columns:1fr 64px}.qadd .btn{grid-column:1/-1}}
+  body.past .qadd,body.past .qnote{display:none!important}
   .addrow .btn{border-style:dashed;border-color:var(--muted);color:var(--muted);font-size:12px}
   .addrow .btn:hover{background:var(--ink);border-color:var(--ink);border-style:solid;color:#fff}
   .addform{display:grid;grid-template-columns:1fr 84px auto auto;gap:8px;margin:0 0 6px}
@@ -340,11 +345,44 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
       var win=(s.u||0)>(mine.u||0)?s:mine;
       if(win!==mine||cs.length!==(mine.comments||[]).length){win=JSON.parse(JSON.stringify(win));win.comments=cs.sort(function(a,b){return a.at-b.at});list[i]=win;changed=true}
     });
-    if(changed){fix1203();store();render()}
+    if(changed){fix1203();store();syncTopics();render()}
   }
   var PLAYS=[];
-  function loadPlays(){return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name=plays').then(function(r){return r.json()}).then(function(d){if(d&&d.ok&&d.data){try{PLAYS=JSON.parse(d.data)||[]}catch(e){}if(!editing)render()}}).catch(function(){})}
+  function loadPlays(){return fetch(SYNC_URL+'?key='+SYNC_KEY+'&action=board&name=plays').then(function(r){return r.json()}).then(function(d){if(d&&d.ok&&d.data){try{PLAYS=JSON.parse(d.data)||[]}catch(e){}syncTopics();if(!editing)render()}}).catch(function(){})}
   function cardOf(t){if(!t||!t.card)return null;return PLAYS.filter(function(p){return p&&p.id===t.card&&!p.x})[0]||null}
+  /* ---------- standing check-ins (Tue + Thu) and what goes on them ----------
+     - The next Tuesday or Thursday check-in is set up on its own (same id on every device, so no doubles).
+     - Every In progress Strategy card goes on the next check-in.
+     - Cards pushed from Strategy ("Add to the next meeting") go on the next meeting that hasn't started.
+     - They stay on the agenda until they're covered and the meeting is filed. Anything not covered rolls to the next one. */
+  var CHECKIN={days:[2,4],start:'13:00',title:'Suplay check-in',with:'Jona, Shayne',graceH:3};
+  function ymdOf(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function started(m){return !!(m&&m.run&&m.run.startedAt)}
+  function ensureCheckin(){var now=new Date();
+    for(var i=0;i<9;i++){var x=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);if(CHECKIN.days.indexOf(x.getDay())<0)continue;
+      var id='ck-'+ymdOf(x),ex=list.filter(function(m){return m.id===id})[0];
+      if(ex){if(ex.x||ex.closed||(ex.run&&ex.run.endedAt))continue;if(!started(ex)&&sched(ex)<Date.now()-CHECKIN.graceH*3600000)continue;return ex}
+      var hm=CHECKIN.start.split(':').map(Number);if(i===0&&new Date(x.getFullYear(),x.getMonth(),x.getDate(),hm[0],hm[1]).getTime()<Date.now()-CHECKIN.graceH*3600000)continue;
+      var m={id:id,series:'checkin',title:CHECKIN.title,date:ymdOf(x),start:CHECKIN.start,with:CHECKIN.with,u:1,comments:[],topics:[]};list.push(m);pend[m.id]=m;store();return m}
+    return null}
+  function nextOpenMeeting(){return live().filter(function(m){return !m.closed&&!m.demo&&!started(m)&&sched(m)>=Date.now()-CHECKIN.graceH*3600000}).sort(function(a,b){return sched(a)-sched(b)})[0]||null}
+  var agendaPulled=false;   /* only add/remove topics once we have the shared copy, so we never write over someone else's changes */
+  function syncTopics(){if(!PLAYS.length||editing||!agendaPulled)return;
+    var ck=ensureCheckin(),nx=nextOpenMeeting(),cards=PLAYS.filter(function(p){return p&&!p.x&&p.id&&p.id.charAt(0)!=='_'});
+    function hasNotes(m,t){return !!(t.notes||(m.comments||[]).some(function(c){return c.topic===t.id}))}
+    function place(m,p,sec){var ex=m.topics.filter(function(t){return t.card===p.id})[0];
+      if(ex){if(ex.auto&&ex.t!==p.title){ex.t=p.title;return true}if(ex.auto&&ex.sec!==sec&&!ex.done&&!hasNotes(m,ex)){ex.sec=sec;return true}return false}
+      var at=-1;m.topics.forEach(function(t,i){if(t.sec===sec)at=i});
+      if(at<0&&sec==='In progress')at=-1;else if(at<0){m.topics.forEach(function(t,i){if(t.sec==='In progress')at=i})}
+      var nt={id:'tc-'+p.id,t:p.title,min:5,notes:'',sec:sec,card:p.id,auto:1};m.topics.splice(at+1,0,nt);return true}
+    var touched={};
+    [ck,nx].forEach(function(m){if(!m||started(m)||m.closed)return;var want={};
+      if(m===ck)cards.forEach(function(p){if(p.status==='In progress'){want[p.id]=1;if(place(m,p,'In progress'))touched[m.id]=m}});
+      if(m===nx)cards.forEach(function(p){if(p.agenda&&p.status!=='Done'&&!want[p.id]){want[p.id]=1;if(place(m,p,'Added from Strategy'))touched[m.id]=m}});
+      var keep=m.topics.filter(function(t){return !(t.auto&&!want[t.card]&&!t.done&&!hasNotes(m,t))});
+      if(keep.length!==m.topics.length){m.topics=keep;touched[m.id]=m}});
+    var any=false;for(var k in touched){save(touched[k]);any=true}
+    if(any&&!editing)render()}
   function updateCard(id,fn,msg){var c=PLAYS.filter(function(p){return p.id===id})[0];if(!c){toast('Couldn\u2019t find that Strategy card. Refresh and try again.');return}
     c=JSON.parse(JSON.stringify(c));fn(c);c.u=Date.now();PLAYS=PLAYS.map(function(p){return p.id===id?c:p});render();
     fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:SYNC_KEY,action:'merge',name:'plays',items:[c],deleted:[]})})
@@ -356,7 +394,9 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
       if(!d.ok){canSync=false;say('Saved on this device only. The sheet needs the new Apps Script to share agendas.');return}
       var server=d.data?JSON.parse(d.data):[];
       var missing=list.filter(function(m){return !server.some(function(s){return s.id===m.id})});
-      mergeIn(server);
+      mergeIn(server);agendaPulled=true;syncTopics();
+      /* landed on an old meeting that never ran? jump to the next one coming up */
+      (function(){var cm=meeting(),nx=nextOpenMeeting();if(cm&&nx&&cm!==nx&&!cm.closed&&!started(cm)&&sched(cm)<Date.now()-CHECKIN.graceH*3600000){curId=nx.id;store();render()}})();
       if(missing.length){missing.forEach(function(m){pend[m.id]=m});flush()}else say('Synced · '+clock12(new Date()));
     }).catch(function(){say('Offline. Working from this device.')});
   }
@@ -518,6 +558,8 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
         '<div class="body">'+noteBlock(m,cur)+'<div class="tbtns"><button class="btn red mono" data-act="next" type="button">Done · Next topic</button><button class="btn mono" data-act="plus1" type="button">+1 min</button><button class="btn mono" data-act="plus5" type="button">+5 min</button></div></div></div>';
     }
     var up=m.topics.filter(function(t){return !t.done&&t!==cur}),dn=m.topics.filter(function(t){return t.done}),lastSec=cur?cur.sec:null;
+    if(!m.closed)h+='<div class="qadd"><input id="qaT" maxlength="160" placeholder="Add a topic to this meeting\u2026" aria-label="New topic"><input id="qaM" type="number" min="1" max="240" value="5" aria-label="Minutes"><button class="btn red mono" data-act="qadd" type="button">Add topic</button></div>'+
+      (m.series==='checkin'?'<div class="qnote">Tue + Thu check-in. In progress Strategy cards are added automatically, plus any card someone pushes with \u201cAdd to the next meeting\u201d.</div>':'');
     /* email-style: tick topics (or Select all), then pick what to do with them */
     var ids=m.topics.map(function(t){return t.id}),n=ids.filter(function(id){return sel[id]}).length;
     if(!m.closed&&ids.length)h+='<div class="bulk"><button class="selall mono'+(n&&n===ids.length?' all':n?' some':'')+'" data-act="selall" type="button" aria-pressed="'+(n===ids.length)+'"><i></i><span>'+(n===ids.length?'Unselect all':'Select all')+'</span></button>'+
@@ -695,12 +737,14 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
     if(a==='next')next();else if(a==='plus1')addTime(1);else if(a==='plus5')addTime(5);else if(a==='resume')resume();
     else if(a==='done'){showDone=!showDone;render()}
     else if(a==='addcancel'){adding=null;render()}
-    else if(a==='close'){m.closed=Date.now();save(m);curId=null;open={};dzOpen=false;render();window.scrollTo({top:0,behavior:'smooth'});toast('Filed under Past meetings. You can open it anytime from the menu.')}
+    else if(a==='close'){m.closed=Date.now();m.topics.forEach(function(t){var c=cardOf(t);if(c&&c.agenda&&t.done)updateCard(c.id,function(x){delete x.agenda})});save(m);curId=null;open={};dzOpen=false;render();window.scrollTo({top:0,behavior:'smooth'});toast('Filed under Past meetings. You can open it anytime from the menu.')}
     else if(a==='back'){curId=null;open={};render();window.scrollTo({top:0,behavior:'smooth'})}
     else if(a==='again'){if(editing)readEdit();newRun(m,false)}
     else if(a==='demo'){if(editing)readEdit();newRun(m,true)}
     else if(a==='delpast'){if(delSure!==m.id){delSure=m.id;render();clearTimeout(delT);delT=setTimeout(function(){delSure=null;render()},4000);return}
       delSure=null;m.x=true;save(m);curId=null;open={};render();window.scrollTo({top:0,behavior:'smooth'});toast('Meeting deleted.')}
+    else if(a==='qadd'){var qt=($('qaT').value||'').trim();if(!qt){$('qaT').focus();return}var qm=Math.max(1,Math.min(240,parseInt($('qaM').value,10)||5));
+      m.topics.push({id:uid('t'),t:qt,min:qm,notes:'',sec:'Other topics',by:ME||''});$('qaT').value='';save(m);render();toast('Topic added.');setTimeout(function(){var q=$('qaT');if(q)q.focus()},50)}
     else if(a==='deldemo'){m.x=true;store();curId=null;open={};editing=false;$('editBtn').textContent='Edit';$('editBtn').setAttribute('aria-pressed','false');render();toast('Demo deleted.')}
     else if(a==='export')exportDoc();
     else if(a==='dropzone'){dzOpen=true;render();var x=$('dzExtra');if(x)x.focus()}
@@ -712,6 +756,7 @@ var KEEP=(function(){var K='suplay-keep-agenda.html',st={},getters=[],t=null;
     else if(a==='delmeet'){if(live().length<2){toast('Keep at least one meeting. Edit this one instead.');return}m.x=true;curId=null;save(m);editing=false;$('editBtn').textContent='Edit';render()}
     else if(a==='doneedit'){readEdit();editing=false;$('editBtn').textContent='Edit';$('editBtn').setAttribute('aria-pressed','false');render()}
   });
+  $('view').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&(e.target.id==='qaT'||e.target.id==='qaM')){e.preventDefault();var b=document.querySelector('[data-act=qadd]');if(b)b.click()}});
   $('view').addEventListener('change',function(e){if(e.target&&e.target.id==='bulkAct'){var v=e.target.value;e.target.value='';applyBulk(v)}});
   $('view').addEventListener('click',function(e){var n=e.target.closest('[data-edit]');if(!n||n.isContentEditable)return;var lm=meeting();if(lm&&lm.closed&&!lm.demo)return;e.stopPropagation();
     n.setAttribute('data-orig',n.textContent);n.contentEditable='true';n.focus();try{var r=document.createRange();r.selectNodeContents(n);r.collapse(false);var sel=getSelection();sel.removeAllRanges();sel.addRange(r)}catch(x){}},true);

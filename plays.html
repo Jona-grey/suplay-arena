@@ -184,6 +184,7 @@
   .tb-mlist input{width:18px;height:18px;accent-color:var(--ink);margin:0}
   .tb-mlist .grp{padding:10px 14px 4px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
   .top1{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#b07d00;background:#fff6d6;border:1px solid #f0d27a;border-radius:99px;padding:2px 8px;align-self:flex-start}
+  .agchip{display:inline-block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#1f5fbf;background:#eaf2ff;border:1px solid #b9d0f5;border-radius:4px;padding:2px 6px;margin:4px 4px 0 0}
   .topbtn{width:100%}
   .topbtn.on{background:#fff6d6;border-color:#e0a100;color:#7a5600}
 
@@ -295,6 +296,7 @@
       <div class="steps" id="steps"></div>
     </div>
     <button class="btn mono topbtn" id="topBtn" type="button"></button>
+<button class="btn mono topbtn" id="agBtn" type="button"></button>
     <div class="apbox" id="apBox"></div>
     <form id="form">
       <label class="full">Play<input name="title" required></label>
@@ -531,7 +533,13 @@ var KEEP=(function(){var K='suplay-keep-plays.html',st={},getters=[],t=null;
     if(mine){current.top1=current.top1.filter(function(n){return n!==ME});save(current);toast('Removed from your #1.')}
     else{plays.forEach(function(q){if(q!==current&&q.top1&&q.top1.indexOf(ME)>=0){q.top1=q.top1.filter(function(n){return n!==ME});save(q)}});current.top1.push(ME);save(current);toast('Now your #1. It shows on the home screen.')}
     drawTop();render()};
-  function refreshOpen(){if(current){var f=plays.find(function(x){return x.id===current.id})||current;current=f;if(f.status!==lastStatus){lastStatus=f.status;draftStatus=f.status;drawSteps()}drawAp();drawTop()}}
+  // ---------- push a card onto the next meeting's agenda ----------
+  /* In progress cards go on the Tue/Thu check-in on their own. Any other card can be pushed here; it stays on the agenda until it's covered in a meeting. */
+  function drawAg(){var b=document.getElementById('agBtn');if(!current){b.style.display='none';return}b.style.display='';
+    var auto=current.status==='In progress',on=!!current.agenda;b.classList.toggle('on',on||auto);
+    b.textContent=auto?'\u2713 On the next check-in (In progress cards go on automatically)':on?'\u2713 On the next meeting\u2019s agenda (tap to remove)':'\uff0b Add to the next meeting';b.disabled=auto&&!on}
+  document.getElementById('agBtn').onclick=function(){if(!current)return;if(current.agenda){delete current.agenda;save(current);toast('Taken off the next agenda.')}else{current.agenda={at:Date.now(),by:ME||''};save(current);toast('Added to the next meeting. It shows on the Agenda page.')}drawAg();render()};
+  function refreshOpen(){if(current){var f=plays.find(function(x){return x.id===current.id})||current;current=f;if(f.status!==lastStatus){lastStatus=f.status;draftStatus=f.status;drawSteps()}drawAp();drawTop();drawAg()}}
   // filters
   // ---------- tag bar: All + dropdown of every tag, your pinned favorites, + to pin more ----------
   function TagBar(box,o){
@@ -616,6 +624,7 @@ var KEEP=(function(){var K='suplay-keep-plays.html',st={},getters=[],t=null;
         if(st==='Review'){c.appendChild(el('span','st mono','\u25d0 '+got(p).length+' of '+needN(p)+' approved'))}
         if(st==='Done'){c.appendChild(el('span','st mono','\u2713 Done'))}
         if(p.top1&&p.top1.length)c.appendChild(el('span','top1','\u2605 #1 \u00b7 '+p.top1.join(', ')));
+        if(p.agenda&&st!=='In progress')c.appendChild(el('span','agchip mono','\u25b8 On next agenda'));
         var bs=brandsOf(p);if(bs.length){var stops=[];bs.forEach(function(b,i){stops.push(BRAND_COLORS[b]+' '+(i*100/bs.length)+'%',BRAND_COLORS[b]+' '+((i+1)*100/bs.length)+'%')});c.style.setProperty('--bb',bs.length>1?'linear-gradient(180deg,'+stops.join(',')+')':BRAND_COLORS[bs[0]])}
         var pj=el('div','proj mono');bs.forEach(function(b){var d=el('i','bdot');d.style.background=BRAND_COLORS[b];pj.appendChild(d)});pj.appendChild(document.createTextNode(p.tags.join(' · ')||'No tags'));c.appendChild(pj);
         if(p.prio)c.appendChild(el('span','prio mono p-'+String(p.prio).toLowerCase().replace(/\s+/g,''),p.prio));
@@ -650,7 +659,7 @@ var KEEP=(function(){var K='suplay-keep-plays.html',st={},getters=[],t=null;
     form.date.value=p?p.date:'';form.link.value=p?p.link:'';form.notes.value=p?p.notes:'';
     draftCorner=p?p.corner.slice():[];draftStatus=p?p.status:'Up next';
     document.getElementById('removeBtn').style.display=p?'':'none';
-    lastStatus=p?p.status:null;drawSteps();drawCorner();drawTags();drawAp();drawTop();
+    lastStatus=p?p.status:null;drawSteps();drawCorner();drawTags();drawAp();drawTop();drawAg();
     drawer.classList.add('on');scrim.classList.add('on');drawer.setAttribute('aria-hidden','false');
     if(!p)setTimeout(function(){form.title.focus()},260);
   }
